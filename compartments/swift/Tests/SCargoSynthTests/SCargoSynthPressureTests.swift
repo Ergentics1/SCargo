@@ -25,15 +25,15 @@ struct SCargoSynthPressureTests {
         )
     }
 
-    @Test("All 8 Arc 8 adversarial negative controls fail closed")
+    @Test("All 9 Arc 8 adversarial negative controls fail closed")
     func negativeControlsFailClosed() {
-        #expect(runEightNegativeControls() == 8)
+        #expect(runNineNegativeControls() == 9)
         #expect(isZoneAPath("src/Challenge.lean"))
         #expect(isZoneAPath("lake-manifest.json"))
         #expect(!isZoneAPath("src/CompanionTheory/Example.lean"))
     }
 
-    @Test("Arc 8 adaptive 5-zone synth plan passes SG-1..SG-7 and monotone bin-packing lift")
+    @Test("Arc 8 adaptive 5-zone synth plan passes SG-1..SG-7, cluster-atomicity, and monotone bin-packing lift")
     func arc8SynthPlanVerifiesCleanly() throws {
         let r = try verifyArc8Synth(scargoRoot: Self.scargoRoot())
         #expect(r.allPassed)
@@ -43,7 +43,7 @@ struct SCargoSynthPressureTests {
         #expect(r.sg4Z2AdaptiveWidthSound)
         #expect(r.sg5Z3AcyclicClustersSound)
         #expect(r.sg6AdaptiveBinPackingSound)
-        #expect(r.sg7NegativesRejected == 8)
+        #expect(r.sg7NegativesRejected == 9)
         #expect(r.totalFiles >= 500)
         #expect(r.adaptiveQuickCheckFiles >= r.naiveQuickCheckFiles)
         #expect(isValidHex64(r.synthDigestSha256))

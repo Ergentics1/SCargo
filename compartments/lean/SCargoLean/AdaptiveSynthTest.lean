@@ -61,13 +61,16 @@ def verifyArc8 (planTxt : String) : List GuardVerdict :=
       binderPlicityExact := true, noSectionVarCapture := true, savedLines := 14 }
   let goodZ3 : Z3ClusterSpec :=
     { multiplicity := 3, blockLines := 54, delegationOverheadLines := 2,
-      acyclicVerified := true, zeroAmbientVarCapture := true }
+      acyclicVerified := true, zeroAmbientVarCapture := true, clusterAtomicInShard := true }
   let badZ3Cycle : Z3ClusterSpec :=
     { multiplicity := 3, blockLines := 54, delegationOverheadLines := 2,
-      acyclicVerified := false, zeroAmbientVarCapture := true }
+      acyclicVerified := false, zeroAmbientVarCapture := true, clusterAtomicInShard := true }
   let badZ3Var : Z3ClusterSpec :=
     { multiplicity := 3, blockLines := 54, delegationOverheadLines := 2,
-      acyclicVerified := true, zeroAmbientVarCapture := false }
+      acyclicVerified := true, zeroAmbientVarCapture := false, clusterAtomicInShard := true }
+  let badZ3Split : Z3ClusterSpec :=
+    { multiplicity := 3, blockLines := 54, delegationOverheadLines := 2,
+      acyclicVerified := true, zeroAmbientVarCapture := true, clusterAtomicInShard := false }
   let kernelNegsOk :=
     binQuickCheckAdmissible 8 70 false &&
     !(binQuickCheckAdmissible 9 70 false) &&
@@ -78,7 +81,8 @@ def verifyArc8 (planTxt : String) : List GuardVerdict :=
     z3ClusterSafe goodZ3 &&
     decide (0 < z3NetSavedLines goodZ3) &&
     !(z3ClusterSafe badZ3Cycle) &&
-    !(z3ClusterSafe badZ3Var)
+    !(z3ClusterSafe badZ3Var) &&
+    !(z3ClusterSafe badZ3Split)
 
   let roundtripOk :=
     hasSubstr planTxt "\"roundtrip_verified\": true" &&
@@ -117,7 +121,7 @@ def verifyArc8 (planTxt : String) : List GuardVerdict :=
     { arc7 := cleanA7, zeroZoneALeaks := true, allFiveZonesPresent := true
       allRoundtripVerified := true, z1aDualModeValid := true, z2AdaptiveWidthValid := true
       z3AcyclicClustersValid := true, adaptiveBinPackSound := true, adaptiveLiftMonotone := true
-      negativeControlsRejected := 8, requiredNegativeControls := 8 }
+      negativeControlsRejected := 9, requiredNegativeControls := 9 }
   let poisonedA8Bin : Arc8SynthReceipt := { cleanA8 with adaptiveBinPackSound := false }
   let poisonedA8Prior : Arc8SynthReceipt :=
     { cleanA8 with arc7 := { cleanA7 with rehearsalModeHonest := false } }

@@ -12,3 +12,4 @@ import SCargoLean.PreflightHarness
 import SCargoLean.PatchVerifier
 import SCargoLean.AirlockRehearsal
 import SCargoLean.AdaptiveSynth
+import SCargoLean.PilotWave

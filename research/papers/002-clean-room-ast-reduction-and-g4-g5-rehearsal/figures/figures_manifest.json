@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "copyright": "Copyright (c) 2026 Ergentics, LLC",
   "organization": "Ergentics",
   "paper_id": "PAPER-002",
@@ -8,7 +8,7 @@
     {
       "guard_id": "commit_sha_correspondence",
       "passed": true,
-      "detail": "All 4 datasets match pinned baseline commit 51d9b1a280.",
+      "detail": "All 5 datasets match pinned baseline commit 51d9b1a280.",
       "healing_action": null
     },
     {
@@ -26,7 +26,7 @@
     {
       "guard_id": "dataset_structural_integrity",
       "passed": true,
-      "detail": "Verified 137 patch entries (100% round-trip), 18 routed shards and 1080 Arc 8 synth entries (104 shards).",
+      "detail": "Verified 137 patch entries (100% round-trip), 18 routed shards and 1080 Arc 8 synth entries (104 shards) and 6 live Wave 1 G4 pilots.",
       "healing_action": null
     },
     {
@@ -55,7 +55,11 @@
     },
     "synth_plan": {
       "path": "transfer/patches/arc8_adaptive_synth_plan_v1.json",
-      "sha256": "83d9af393b917f1c538561350cec1874a7617711cd7771642a189ff4bbebfbc2"
+      "sha256": "bdb23969ca03076b3b05ef89e7b6567843eb096472cc2157bdfd4f01a30f6955"
+    },
+    "wave_ledger": {
+      "path": "transfer/receipts/pilot_wave1_ledger_v1.json",
+      "sha256": "faf203e5011a5526e4957edf9cb52eecef55238f67bee46507b8aed41c48d013"
     }
   },
   "rendered_claims": {
@@ -75,9 +79,14 @@
       "Quick-check eligible: 3, deletion-deferred: 14, cone-deferred: 1"
     ],
     "fig4_arc8_adaptive_sharding_and_5zone_portfolio.png": [
-      "Baseline 51d9b1a280 · 1,080 files across 5 zones (−55,155 lines / −51.6%, −3.96 MB / −44.2%) · Adaptive quick-check: 413 → 505 files (+92)",
-      "Arc 8 total files: 1,080, saved lines: 55,155 (51.6%), saved bytes: 3,955,093 (44.2%)",
-      "Adaptive bin-packing quick-check: 413 -> 505 files (+92), Z-C3 clusters: 19"
+      "Baseline 51d9b1a280 · 1,080 files across 5 zones (−55,197 lines / −51.6%, −3.96 MB / −44.2%) · Adaptive quick-check: 404 → 504 files (+100)",
+      "Arc 8 total files: 1,080, saved lines: 55,197 (51.6%), saved bytes: 3,956,435 (44.2%)",
+      "Adaptive bin-packing quick-check: 404 -> 504 files (+100), Z-C3 clusters: 19"
+    ],
+    "fig5_arc9_live_remote_lean436_g4_wave1.png": [
+      "Baseline 51d9b1a280 (main frozen) · 6 live PRs across 3 zones (44 roots · −19,150 lines / −680.1 KB) · Remote build 646.5s + leanchecker 295.6s",
+      "Arc 9 live Wave 1: 6 PRs, 44 roots (28 Z-C2), -19,150 lines, -680,141 bytes",
+      "Remote Lean v4.36.0 timing: build=646.53s, leanchecker=295.60s, downstream_probed=2"
     ]
   },
   "outputs": {
@@ -94,8 +103,12 @@
       "bytes": 228384
     },
     "fig4_arc8_adaptive_sharding_and_5zone_portfolio.png": {
-      "sha256": "4c5a6d1b16dffea8ac0f8e1cf72a262dcf07468eec3046e89816fcaac1abf59d",
-      "bytes": 286445
+      "sha256": "83032cbb7db0cfca1b6eeb9e23e18e029378c2ef8f398c98b5c6b2cdc2baf448",
+      "bytes": 287247
+    },
+    "fig5_arc9_live_remote_lean436_g4_wave1.png": {
+      "sha256": "0d0d6d79582cb5430f3be12f299d9399d973a77eed480fd856b8cb9be93a155c",
+      "bytes": 292582
     }
   }
 }

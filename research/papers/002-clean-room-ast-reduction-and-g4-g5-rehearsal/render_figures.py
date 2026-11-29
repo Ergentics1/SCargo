@@ -168,6 +168,7 @@ def run_pre_render_guards(
     pres: dict[str, Any],
     font_dir_arg: Path | None,
     synth_plan: dict[str, Any] | None = None,
+    wave_ledger: dict[str, Any] | None = None,
 ) -> tuple[list[GuardVerdict], Path]:
     verdicts: list[GuardVerdict] = []
 
@@ -179,6 +180,8 @@ def run_pre_render_guards(
     }
     if synth_plan is not None:
         shas["synth_plan"] = str(synth_plan.get("source_repo_commit", ""))
+    if wave_ledger is not None:
+        shas["wave_ledger"] = str(wave_ledger.get("source_repo_commit", ""))
     valid_fmt = all(bool(COMMIT_SHA_RE.match(v)) for v in shas.values())
     same_sha = len(set(shas.values())) == 1
     if valid_fmt and same_sha:
@@ -228,6 +231,8 @@ def run_pre_render_guards(
     active_zone_set = {str(z) for z in patch_plan.get("zone_summaries", {}).keys()}
     if synth_plan is not None:
         active_zone_set.update(str(z) for z in synth_plan.get("zone_summaries", {}).keys())
+    if wave_ledger is not None:
+        active_zone_set.update(str(p.get("zone_id", "")) for p in wave_ledger.get("pilots", []))
     active_zones = sorted(active_zone_set)
     zlabels = pres.get("zone_labels", {})
     missing_zones = [z for z in active_zones if z not in zlabels]
@@ -265,12 +270,28 @@ def run_pre_render_guards(
             and not bool(synth_plan.get("target_repo_mutation_allowed", True))
         )
         synth_detail = f" and {len(s_entries)} Arc 8 synth entries ({len(s_shards)} shards)"
-    if rt_ok and bool(routing) and synth_ok:
+    wave_ok = True
+    wave_detail = ""
+    if wave_ledger is not None:
+        w_pilots = wave_ledger.get("pilots", [])
+        wave_ok = (
+            bool(w_pilots)
+            and bool(wave_ledger.get("main_branch_frozen", False))
+            and not bool(wave_ledger.get("full_g5_attested", True))
+            and all(
+                p.get("status") == "changed_roots_pass"
+                and not bool(p.get("full_build", True))
+                and bool(p.get("zone_a_verified", False))
+                for p in w_pilots
+            )
+        )
+        wave_detail = f" and {len(w_pilots)} live Wave 1 G4 pilots"
+    if rt_ok and bool(routing) and synth_ok and wave_ok:
         verdicts.append(
             GuardVerdict(
                 "dataset_structural_integrity",
                 True,
-                f"Verified {len(entries)} patch entries (100% round-trip), {len(routing)} routed shards{synth_detail}.",
+                f"Verified {len(entries)} patch entries (100% round-trip), {len(routing)} routed shards{synth_detail}{wave_detail}.",
             )
         )
     else:
@@ -278,8 +299,8 @@ def run_pre_render_guards(
             GuardVerdict(
                 "dataset_structural_integrity",
                 False,
-                "Patch plan, rehearsal, or synth plan failed structural or round-trip verification.",
-                "Re-run scargo-patch generate, scargo-rehearsal stage, and scargo-synth generate cleanly.",
+                "Patch plan, rehearsal, synth plan, or Wave 1 ledger failed structural or integrity verification.",
+                "Re-run scargo-patch, scargo-rehearsal, scargo-synth, and scargo-wave cleanly.",
             )
         )
 
@@ -1192,6 +1213,255 @@ def render_fig4_arc8_adaptive_sharding(
     ]
 
 
+def render_fig5_arc9_live_wave1(
+    wave_ledger: dict[str, Any],
+    pres: dict[str, Any],
+    fonts: dict[str, Any],
+    out_path: Path,
+) -> list[str]:
+    w, h = 2400, 1400
+    bg = rgb(pres, "bg")
+    panel = rgb(pres, "panel")
+    panel_alt = rgb(pres, "panel_alt")
+    border = rgb(pres, "border")
+    ink = rgb(pres, "ink")
+    muted = rgb(pres, "muted")
+    track = rgb(pres, "track")
+    sapphire = rgb(pres, "sapphire")
+    emerald = rgb(pres, "emerald")
+    teal = rgb(pres, "teal")
+    violet = rgb(pres, "violet")
+    amber = rgb(pres, "amber")
+
+    img = Image.new("RGB", (w, h), bg)
+    draw = ImageDraw.Draw(img)
+
+    commit_short = str(wave_ledger["source_repo_commit"])[:10]
+    pilots = list(wave_ledger["pilots"])
+    total_pilots = int(wave_ledger["total_pilots"])
+    total_roots = int(wave_ledger["total_verified_roots"])
+    total_sl = int(wave_ledger["total_saved_lines"])
+    total_sb = int(wave_ledger["total_saved_bytes"])
+    tot_build_s = int(wave_ledger["total_build_seconds_centis"]) / 100.0
+    tot_lc_s = int(wave_ledger["total_leanchecker_seconds_centis"]) / 100.0
+    ds_probed = int(wave_ledger["downstream_probed_pilots"])
+    zones_cov = sorted({str(p["zone_id"]) for p in pilots})
+
+    zc2_roots = sum(int(p["changed_roots"]) for p in pilots if p["zone_id"] == "Z-C2")
+    tot_ds_imps = sum(int(p.get("downstream_importers_count", 0)) for p in pilots)
+    tot_sig_decls = sum(int(p.get("signature_probe_decls_checked", 0)) for p in pilots)
+    tot_ds_s = sum(int(p.get("downstream_build_seconds_centis", 0)) for p in pilots) / 100.0
+
+    title = "Figure 5 — Arc 9 Live Remote Lean v4.36.0 G4 Wave 1 Telemetry & Multi-Zone Verification"
+    subtitle = (
+        f"Baseline {commit_short} (main frozen) · {total_pilots} live PRs across {len(zones_cov)} zones "
+        f"({total_roots} roots · −{total_sl:,} lines / −{fmt_kb(total_sb)}) · "
+        f"Remote build {tot_build_s:.1f}s + leanchecker {tot_lc_s:.1f}s"
+    )
+    draw_header_and_footer(
+        draw, w, h, title, subtitle,
+        f"Ergentics Working Paper 002 (v1.2) · Dynamic AUD-07 Live Telemetry · Baseline {commit_short}",
+        "Source: transfer/receipts/pilot_wave1_ledger_v1.json (full_g5_attested=false, PRIN-06 enforced)",
+        fonts, pres,
+    )
+
+    # Top 4 KPI Cards
+    kpis = [
+        ("LIVE WAVE 1 FLIGHT PRs", f"{total_pilots} / {total_pilots} PASS", f"{total_roots} roots · {len(zones_cov)} zones · all OPEN off {commit_short}", "emerald"),
+        ("LIVE AST MASS VERIFIED", f"−{total_sl:,} L", f"−{fmt_kb(total_sb)} · {zc2_roots} Z-C2 roots verified live", "sapphire"),
+        ("REMOTE LEAN v4.36.0 TIME", f"{tot_build_s:.1f}s + {tot_lc_s:.1f}s", "lake build + independent leanchecker on ubuntu-latest", "teal"),
+        ("G2+G4 DOWNSTREAM PROBES", f"{ds_probed} zones probed", f"{tot_ds_imps} light importers ({tot_ds_s:.1f}s) · {tot_sig_decls} @-sigs PASS", "violet"),
+    ]
+    card_w = (w - 144 - 3 * 28) // 4
+    for idx, (lbl, val, sub, col_k) in enumerate(kpis):
+        x0 = 72 + idx * (card_w + 28)
+        y0 = 172
+        x1 = x0 + card_w
+        y1 = y0 + 150
+        draw_rounded_card(draw, (x0, y0, x1, y1), panel, border)
+        accent = rgb(pres, col_k)
+        draw.rounded_rectangle([x0, y0, x0 + 10, y1], radius=4, fill=accent)
+        draw.text((x0 + 28, y0 + 20), lbl, font=fonts["kpi_lbl"], fill=muted)
+        draw.text((x0 + 28, y0 + 52), val, font=fonts["kpi_val"], fill=accent)
+        draw.text((x0 + 28, y0 + 106), truncate_to_px(draw, sub, fonts["small"], card_w - 42), font=fonts["small"], fill=ink)
+
+    # Two Side-by-Side Main Panels
+    p_top, p_bot = 356, h - 98
+    left_x1 = 1320
+    left_box = (72, p_top, left_x1, p_bot)
+    right_box = (left_x1 + 32, p_top, w - 72, p_bot)
+    draw_rounded_card(draw, left_box, panel, border)
+    draw_rounded_card(draw, right_box, panel, border)
+
+    # Left Panel A: Per-PR Live Remote Lean v4.36.0 Timing Waterfall
+    lx0 = left_box[0] + 30
+    lw_inner = (left_box[2] - left_box[0]) - 60
+    draw.text((lx0, p_top + 24), "A. Per-PR Remote Lean v4.36.0 Execution Profile (GitHub ubuntu-latest)", font=fonts["h2"], fill=ink)
+    leg_y = p_top + 62
+    for ox, col, txt in [
+        (0, sapphire, "lake build (s)"),
+        (170, teal, "leanchecker (s)"),
+        (370, violet, "G2+G4 downstream build (s)"),
+    ]:
+        draw.rounded_rectangle([lx0 + ox, leg_y + 3, lx0 + ox + 16, leg_y + 19], radius=3, fill=col)
+        draw.text((lx0 + ox + 24, leg_y), txt, font=fonts["small"], fill=muted)
+
+    pilot_totals = []
+    for p in pilots:
+        bs = int(p["build_seconds_centis"]) / 100.0
+        lcs = int(p["leanchecker_seconds_centis"]) / 100.0
+        dss = int(p.get("downstream_build_seconds_centis", 0)) / 100.0
+        pilot_totals.append((bs, lcs, dss, bs + lcs + dss))
+    max_sec = max((t[3] for t in pilot_totals), default=1.0)
+    if max_sec <= 0.0:
+        max_sec = 1.0
+
+    row_y = p_top + 104
+    row_step = 134
+    for p, (bs, lcs, dss, tot_s) in zip(pilots, pilot_totals):
+        z = str(p["zone_id"])
+        zcol = rgb(pres, pres["zone_labels"][z]["color"])
+        pr_num = int(p["pr_number"])
+        sid = str(p["shard_id"])
+        roots = int(p["changed_roots"])
+        closure = int(p["ancestor_modules"])
+        sl = int(p["saved_lines"])
+        sb = int(p["saved_bytes"])
+        ds_on = bool(p.get("downstream_probe_enabled", False))
+
+        # Badge + header row
+        draw.rounded_rectangle([lx0, row_y + 1, lx0 + 76, row_y + 27], radius=5, fill=zcol)
+        draw.text((lx0 + 10, row_y + 6), z, font=fonts["badge"], fill=(255, 255, 255))
+        head_txt = f"PR #{pr_num} · {sid}  ({roots} roots, {closure} closure)"
+        delta_txt = f"−{sl:,} L · −{fmt_kb(sb)}"
+        dw = draw.textbbox((0, 0), delta_txt, font=fonts["small_bold"])[2] + 20
+        draw.text((lx0 + 88, row_y + 2), truncate_to_px(draw, head_txt, fonts["h3"], lw_inner - dw - 100), font=fonts["h3"], fill=ink)
+        draw.rounded_rectangle([lx0 + lw_inner - dw, row_y + 1, lx0 + lw_inner, row_y + 27], radius=6, fill=panel_alt, outline=border, width=1)
+        draw.text((lx0 + lw_inner - dw + 10, row_y + 5), delta_txt, font=fonts["small_bold"], fill=zcol)
+
+        # Stacked timing bar
+        by0, by1 = row_y + 36, row_y + 72
+        draw.rounded_rectangle([lx0, by0, lx0 + lw_inner, by1], radius=7, fill=track)
+        bw = max(6, int(lw_inner * (bs / max_sec))) if bs > 0 else 0
+        lcw = max(6, int(lw_inner * (lcs / max_sec))) if lcs > 0 else 0
+        dsw = max(6, int(lw_inner * (dss / max_sec))) if dss > 0 else 0
+        cx = lx0
+        if bw > 0:
+            draw.rounded_rectangle([cx, by0, min(lx0 + lw_inner, cx + bw), by1], radius=6, fill=sapphire)
+            cx = min(lx0 + lw_inner, cx + bw)
+        if lcw > 0 and cx < lx0 + lw_inner:
+            draw.rectangle([cx, by0, min(lx0 + lw_inner, cx + lcw), by1], fill=teal)
+            cx = min(lx0 + lw_inner, cx + lcw)
+        if dsw > 0 and cx < lx0 + lw_inner:
+            draw.rectangle([cx, by0, min(lx0 + lw_inner, cx + dsw), by1], fill=violet)
+
+        # Sub-line timing telemetry
+        if ds_on:
+            tline = (
+                f"build {bs:.2f}s  +  leanchecker {lcs:.2f}s  +  downstream {dss:.2f}s "
+                f"({int(p.get('downstream_importers_count', 0))} importers, {int(p.get('signature_probe_decls_checked', 0))} @-sigs)  "
+                f"=  {tot_s:.2f}s  [PASS]"
+            )
+        else:
+            tline = f"build {bs:.2f}s  +  leanchecker {lcs:.2f}s  =  {tot_s:.2f}s  ·  run #{int(p['remote_workflow_run_id'])}  [PASS]"
+        draw.text((lx0, by1 + 10), truncate_to_px(draw, tline, fonts["mono_sm"], lw_inner), font=fonts["mono_sm"], fill=ink)
+        row_y += row_step
+
+    # Right Panel B: Zone Aggregation Table + Anti-Spoof Governance Envelope
+    rx0 = right_box[0] + 30
+    rw_inner = (right_box[2] - right_box[0]) - 60
+    draw.text((rx0, p_top + 24), "B. Multi-Zone Live Verification & PRIN-06 Ledger", font=fonts["h2"], fill=ink)
+    draw.text((rx0, p_top + 60), "Every receipt fetched verbatim via GitHub Check-Run API & SHA-256 anchored", font=fonts["small"], fill=muted)
+
+    # Sub-card 1: Per-Zone Live Rollup Table
+    c1_y0, c1_y1 = p_top + 98, p_top + 430
+    draw_rounded_card(draw, (rx0, c1_y0, rx0 + rw_inner, c1_y1), bg, border, radius=12)
+    draw.text((rx0 + 20, c1_y0 + 16), "1. Wave 1 Live Verification Rollup by Zone", font=fonts["body_bold"], fill=ink)
+
+    z_agg: dict[str, dict[str, Any]] = {}
+    for p in pilots:
+        z = str(p["zone_id"])
+        rec = z_agg.setdefault(z, {"prs": 0, "roots": 0, "sl": 0, "sb": 0, "max_c": 0, "bs": 0.0, "lcs": 0.0, "ds": False})
+        rec["prs"] += 1
+        rec["roots"] += int(p["changed_roots"])
+        rec["sl"] += int(p["saved_lines"])
+        rec["sb"] += int(p["saved_bytes"])
+        rec["max_c"] = max(rec["max_c"], int(p["ancestor_modules"]))
+        rec["bs"] += int(p["build_seconds_centis"]) / 100.0
+        rec["lcs"] += int(p["leanchecker_seconds_centis"]) / 100.0
+        if p.get("downstream_probe_enabled"):
+            rec["ds"] = True
+
+    hy = c1_y0 + 54
+    draw.text((rx0 + 20, hy), "Zone", font=fonts["small_bold"], fill=muted)
+    draw.text((rx0 + 125, hy), "PRs / Roots", font=fonts["small_bold"], fill=muted)
+    draw.text((rx0 + 290, hy), "Verified Delta", font=fonts["small_bold"], fill=emerald)
+    draw.text((rx0 + 540, hy), "Build / LC", font=fonts["small_bold"], fill=sapphire)
+    draw.text((rx0 + 735, hy), "Probe", font=fonts["small_bold"], fill=violet)
+    draw.line([(rx0 + 20, hy + 24), (rx0 + rw_inner - 20, hy + 24)], fill=border, width=1)
+
+    ty = hy + 38
+    for idx_z, z in enumerate(["Z-C2", "Z-C1A", "Z-C3"]):
+        if z not in z_agg:
+            continue
+        rec = z_agg[z]
+        col = rgb(pres, pres["zone_labels"][z]["color"])
+        if idx_z % 2 == 1:
+            draw.rectangle([rx0 + 16, ty - 6, rx0 + rw_inner - 16, ty + 40], fill=panel)
+        draw.rounded_rectangle([rx0 + 20, ty + 2, rx0 + 98, ty + 28], radius=5, fill=col)
+        draw.text((rx0 + 30, ty + 7), z, font=fonts["badge"], fill=(255, 255, 255))
+        draw.text((rx0 + 125, ty + 6), f"{rec['prs']} PR · {rec['roots']:>2} r", font=fonts["mono_sm"], fill=ink)
+        draw.text((rx0 + 290, ty + 6), f"−{rec['sl']:,}L / −{fmt_kb(rec['sb'])}", font=fonts["mono_sm"], fill=emerald)
+        draw.text((rx0 + 540, ty + 6), f"{rec['bs']:.1f}s / {rec['lcs']:.1f}s", font=fonts["mono_sm"], fill=sapphire)
+        ptxt = "G2+G4" if rec["ds"] else "tok=id"
+        draw.text((rx0 + 735, ty + 6), ptxt, font=fonts["mono_sm"], fill=violet if rec["ds"] else muted)
+        ty += 56
+
+    draw.line([(rx0 + 20, c1_y1 - 54), (rx0 + rw_inner - 20, c1_y1 - 54)], fill=border, width=1)
+    tot_row = f"Wave 1 Total: {total_pilots} PRs · {total_roots} roots · −{total_sl:,} lines (−{fmt_kb(total_sb)}) · {tot_build_s:.1f}s / {tot_lc_s:.1f}s"
+    draw.text((rx0 + 20, c1_y1 - 38), truncate_to_px(draw, tot_row, fonts["body_bold"], rw_inner - 40), font=fonts["body_bold"], fill=ink)
+
+    # Sub-card 2: Key Empirical Discoveries & Pre-Flight Hardening
+    c2_y0, c2_y1 = c1_y1 + 20, c1_y1 + 266
+    draw_rounded_card(draw, (rx0, c2_y0, rx0 + rw_inner, c2_y1), bg, border, radius=12)
+    draw.text((rx0 + 20, c2_y0 + 16), "2. Live Lean v4.36.0 Pre-Flight Hardening Discoveries", font=fonts["body_bold"], fill=ink)
+    disc_lines = [
+        ("• Cluster-Atomic Z-C3 Bin-Packing: host + all siblings packed indivisibly", sapphire),
+        ("  (SG-5 + NEG-S9 reject split clusters across Lean, Rust, and Swift)", muted),
+        ("• Z-C3 Namespace Soundness: same-namespace siblings delete duplicates directly", emerald),
+        ("  (preventing Lean v4.36.0 duplicate decl errors), cross-NS use private abbrev", muted),
+        (f"• G2+G4 Probes: {tot_ds_imps} downstream importers & {tot_sig_decls} @-sigs verified live", violet),
+    ]
+    dy = c2_y0 + 52
+    for dtxt, dcol in disc_lines:
+        draw.text((rx0 + 20, dy), truncate_to_px(draw, dtxt, fonts["small_bold"] if dcol != muted else fonts["small"], rw_inner - 40), font=fonts["small_bold"] if dcol != muted else fonts["small"], fill=dcol)
+        dy += 34
+
+    # Sub-card 3: Zero-Trust Anti-Spoof & Correspondence Governance Box
+    c3_y0, c3_y1 = c2_y1 + 20, p_bot - 22
+    draw_rounded_card(draw, (rx0, c3_y0, rx0 + rw_inner, c3_y1), panel_alt, amber, radius=12, width=2)
+    draw.text((rx0 + 20, c3_y0 + 16), "3. Zero-Trust Provenance & PRIN-06 Honesty Lock", font=fonts["body_bold"], fill=amber)
+    lock_lines = [
+        (f"• main_branch_frozen = {str(wave_ledger['main_branch_frozen']).lower()}  |  full_g5_attested = {str(wave_ledger['full_g5_attested']).lower()}", ink),
+        (f"• rehearsal_mode = {str(wave_ledger['rehearsal_mode']).lower()}  |  remote_ci_attestation = {str(wave_ledger['remote_ci_attestation']).lower()}", ink),
+        ("• Every flight PR kept OPEN off frozen baseline (Zone A SHA-256 locked)", emerald),
+        ("• PRIN-06 anti-spoof: G4 quick-check NEVER promotes to G5 Main + nanoda", amber),
+        ("• Verified standalone across Lean, Rust & Swift (byte-for-byte parity Δ = 0)", emerald),
+    ]
+    ly = c3_y0 + 52
+    for ltxt, lcol in lock_lines:
+        draw.text((rx0 + 20, ly), truncate_to_px(draw, ltxt, fonts["mono_sm"], rw_inner - 40), font=fonts["mono_sm"], fill=lcol)
+        ly += 33
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out_path, format="PNG")
+    return [
+        subtitle,
+        f"Arc 9 live Wave 1: {total_pilots} PRs, {total_roots} roots ({zc2_roots} Z-C2), -{total_sl:,} lines, -{total_sb:,} bytes",
+        f"Remote Lean v4.36.0 timing: build={tot_build_s:.2f}s, leanchecker={tot_lc_s:.2f}s, downstream_probed={ds_probed}",
+    ]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="AUD-07 guarded figure renderer for Ergentics Paper 002")
     ap.add_argument("--patch-plan", type=Path, required=True)
@@ -1200,6 +1470,7 @@ def main() -> int:
     ap.add_argument("--presentation", type=Path, required=True)
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--synth-plan", type=Path, default=None)
+    ap.add_argument("--wave-ledger", type=Path, default=None)
     ap.add_argument("--font-dir", type=Path, default=None)
     args = ap.parse_args()
 
@@ -1208,10 +1479,11 @@ def main() -> int:
     rehearsal = json.loads(args.rehearsal.read_text(encoding="utf-8"))
     pres = json.loads(args.presentation.read_text(encoding="utf-8"))
     synth_plan = json.loads(args.synth_plan.read_text(encoding="utf-8")) if args.synth_plan else None
+    wave_ledger = json.loads(args.wave_ledger.read_text(encoding="utf-8")) if args.wave_ledger else None
 
     try:
         verdicts, font_dir = run_pre_render_guards(
-            patch_plan, bundles, rehearsal, pres, args.font_dir, synth_plan=synth_plan
+            patch_plan, bundles, rehearsal, pres, args.font_dir, synth_plan=synth_plan, wave_ledger=wave_ledger
         )
     except GuardFailureError as err:
         print(str(err), file=sys.stderr)
@@ -1239,6 +1511,11 @@ def main() -> int:
         c4 = render_fig4_arc8_adaptive_sharding(synth_plan, pres, fonts, f4)
         rendered_files.append(f4)
         rendered_claims[f4.name] = c4
+    if wave_ledger is not None:
+        f5 = args.out_dir / "fig5_arc9_live_remote_lean436_g4_wave1.png"
+        c5 = render_fig5_arc9_live_wave1(wave_ledger, pres, fonts, f5)
+        rendered_files.append(f5)
+        rendered_claims[f5.name] = c5
 
     # Detect repo root for portable relative paths
     anchor: Path | None = None
@@ -1258,9 +1535,15 @@ def main() -> int:
             "path": portable_path_str(args.synth_plan, anchor),
             "sha256": sha256_file(args.synth_plan),
         }
+    if args.wave_ledger is not None:
+        inputs_manifest["wave_ledger"] = {
+            "path": portable_path_str(args.wave_ledger, anchor),
+            "sha256": sha256_file(args.wave_ledger),
+        }
 
+    schema_ver = "1.2.0" if wave_ledger is not None else ("1.1.0" if synth_plan is not None else "1.0.0")
     manifest = {
-        "schema_version": "1.1.0" if synth_plan is not None else "1.0.0",
+        "schema_version": schema_ver,
         "copyright": "Copyright (c) 2026 Ergentics, LLC",
         "organization": "Ergentics",
         "paper_id": "PAPER-002",

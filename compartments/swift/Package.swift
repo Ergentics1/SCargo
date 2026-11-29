@@ -51,6 +51,10 @@ let package = Package(
             name: "SCargoSynth",
             targets: ["SCargoSynth"]
         ),
+        .library(
+            name: "SCargoWave",
+            targets: ["SCargoWave"]
+        ),
         .executable(
             name: "scargo-audit",
             targets: ["scargo-audit"]
@@ -94,6 +98,10 @@ let package = Package(
         .executable(
             name: "scargo-synth",
             targets: ["scargo-synth"]
+        ),
+        .executable(
+            name: "scargo-wave",
+            targets: ["scargo-wave"]
         )
     ],
     targets: [
@@ -172,6 +180,13 @@ let package = Package(
         ),
         .target(
             name: "SCargoSynth",
+            swiftSettings: [
+                .swiftLanguageMode(.v6),
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .target(
+            name: "SCargoWave",
             swiftSettings: [
                 .swiftLanguageMode(.v6),
                 .treatAllWarnings(as: .error)
@@ -260,6 +275,14 @@ let package = Package(
         .executableTarget(
             name: "scargo-synth",
             dependencies: ["SCargoSynth"],
+            swiftSettings: [
+                .swiftLanguageMode(.v6),
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .executableTarget(
+            name: "scargo-wave",
+            dependencies: ["SCargoWave"],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
                 .treatAllWarnings(as: .error)
@@ -348,6 +371,14 @@ let package = Package(
         .testTarget(
             name: "SCargoSynthTests",
             dependencies: ["SCargoSynth"],
+            swiftSettings: [
+                .swiftLanguageMode(.v6),
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .testTarget(
+            name: "SCargoWaveTests",
+            dependencies: ["SCargoWave"],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
                 .treatAllWarnings(as: .error)

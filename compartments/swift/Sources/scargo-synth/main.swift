@@ -34,7 +34,7 @@ do {
         print("  SG-4 Z-C2 Adaptive-Width Sound:   \(r.sg4Z2AdaptiveWidthSound) (files=\(r.z2Files))")
         print("  SG-5 Z-C3 Acyclic Clusters Sound: \(r.sg5Z3AcyclicClustersSound) (clusters=\(r.z3Clusters))")
         print("  SG-6 Adaptive Bin-Packing Sound:  \(r.sg6AdaptiveBinPackingSound) (naive_qc=\(r.naiveQuickCheckFiles), adaptive_qc=\(r.adaptiveQuickCheckFiles))")
-        print("  SG-7 Negative Controls Rejected:  \(r.sg7AllNegativesPass) (\(r.sg7NegativesRejected)/8)")
+        print("  SG-7 Negative Controls Rejected:  \(r.sg7AllNegativesPass) (\(r.sg7NegativesRejected)/9)")
         print("  INPUT DIGESTS SHA-256:            \(r.inputDigestsSha256)")
         print("  SYNTH DIGEST SHA-256:             \(r.synthDigestSha256)")
         print("  ALL PASSED:                       \(r.allPassed)")

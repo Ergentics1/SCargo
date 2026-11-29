@@ -2,24 +2,25 @@
 
 **Ergentics Working Paper Series — Paper 002**  
 **Organization**: Ergentics · **Copyright**: © 2026 Ergentics, LLC (MIT License)  
-**Edition**: Working Paper v1.1 (Clean-Room Concrete Patch, Arc 8 Adaptive 5-Zone Expansion & G4–G5 Airlock Rehearsal Study)  
+**Edition**: Working Paper v1.2 (Clean-Room Concrete Patch, Arc 8 Cluster-Atomic 5-Zone Synthesis, G4–G5 Rehearsal & Arc 9 Live Remote Lean `v4.36.0` Wave 1 Study)  
 **Interactive Companion Reader**: [Offline HTML Reader (`index.html`, zero-CDN)](index.html)  
 **Companion Study**: [Working Paper 001 (v2.1)](../001-riemannian-formulary-and-reduction-architecture/paper.md)  
 **Subject Areas**: Formalized Mathematics · Proof Engineering · Compiler & AST Compression · Reproducible Verification  
-**Keywords**: Lean 4, Riemann Hypothesis, AST Proof Compression, Unified-Diff Verification, Adaptive Bin-Packing, Clean-Room Airlock, Continuous-Integration Attestation, Cross-Language Parity, Correspondence Principle
+**Keywords**: Lean 4, Riemann Hypothesis, AST Proof Compression, Unified-Diff Verification, Cluster-Atomic Bin-Packing, Clean-Room Airlock, Continuous-Integration Attestation, Cross-Language Parity, Correspondence Principle
 
 ---
 
 ## Abstract
 
-In [Working Paper 001](../001-riemannian-formulary-and-reduction-architecture/paper.md), we audited a complete, axiom-minimal Lean `v4.36.0` formalization of the Riemann Hypothesis (RH) and Generalized Riemann Hypothesis (GRH) spanning **149,397 modules**, **15,168,601 source lines**, and **871.37 megabytes**, and proposed a clean-room three-tier compression roadmap before editing a single line of the verified reference proof. This second working paper executes the **clean-room pre-flight qualification phase** (Arcs 4–8 of the `SCargo` laboratory), bridging structural diagnosis to concrete, byte-exact patch synthesis, adaptive sharding, and continuous-integration (CI) airlock rehearsal while maintaining **zero mutations** to the verified reference repository (`0` dirty files).
+In [Working Paper 001](../001-riemannian-formulary-and-reduction-architecture/paper.md), we audited a complete, axiom-minimal Lean `v4.36.0` formalization of the Riemann Hypothesis (RH) and Generalized Riemann Hypothesis (GRH) spanning **149,397 modules**, **15,168,601 source lines**, and **871.37 megabytes**, and proposed a clean-room three-tier compression roadmap before editing a single line of the verified reference proof. This second working paper executes the **clean-room pre-flight qualification phase** (Arcs 4–8 of `SCargo`) and—in **v1.2 (Arc 9)**—crosses the airlock into **live remote Lean `v4.36.0` G4 execution across six parallel flight-article Pull Requests (`#1`–`#6`)** on `Ergentics1/Riemannian` while keeping `main` strictly frozen at baseline `51d9b1a280` (`8/8` Zone A SHA-256 locks verified).
 
-We report four primary engineering and empirical contributions (extended in **v1.1** by Arc 8's 5-zone expansion in [Section 6.4](#64-v11-addendum--arc-8-adaptive-5-zone-synthesis--bin-packing-expansion)):
+We report five primary engineering and empirical contributions (extended in **v1.1** by [Section 6.4](#64-v11-addendum--arc-8-adaptive-5-zone-synthesis--cluster-atomic-bin-packing) and in **v1.2** by [Section 6.5](#65-v12-addendum--arc-9-live-remote-lean-v4360-g4-wave-1-execution--multi-zone-verification)):
 
-1. **Concrete Multi-Zone AST Patch Synthesis & Pure In-Memory Round-Trip Verification (Section 3 & Section 4)**: Across the opening three mutually disjoint, interface-isolated zones totaling **137 target files** (`56,865` source lines, `4,380,145` bytes)—unreferenced dead leaves (`Z-C0`, `112` files), explicit `@`-application chains in `CapelliIdentities` (`Z-C2`, `24` files), and redundant transitive imports in the `EveryCharacterOfLiteratureOfVWin` merge hub (`Z-C4`, `1` file)—our deterministic AST-aware generator reclaims **32,166 source lines (−56.6%)** and **1,650,480 raw bytes (−37.7%)**. All **137/137** emitted unified-diff patches pass pure in-memory hunk round-trip reconstruction, token-stream or transitive-closure invariance, and read-only `git apply --check` against the untouched baseline (`51d9b1a280`). In **Arc 8 (`v1.1`)**, expanding synthesis across all **5 Zone C tracks (`Z-C0`, `Z-C1A`, `Z-C2`, `Z-C3`, `Z-C4`)** strictly contains all `137/137` Arc 6 files and scales the verified clean-room budget to **1,080 files**, **−55,155 source lines (−51.6%)**, and **−3,955,093 raw bytes (−3.96 MB, −44.2%)**, with **1,080/1,080** passing read-only `git apply --check`.
-2. **Layout-Safe Bounded-Width Wrapping & Lean `v4.36.0` `module` Pre-Flight Proofs (Section 3.2 & Section 6.4)**: Naive single-line collapsing of verbose Lean 4 `@`-chains creates unreadable multi-kilobyte lines and silently breaks layout-sensitive tactic blocks. Introducing a fail-closed layout-keyword/comment/bar scanner (`1,179` spans guarded and skipped in Arc 6) paired with `≤ 160`-character 2-space continuation wrapping across `2,567` balanced `@`-spans preserves exact whitespace-tokenized identity (`tok(before) == tok(after)` on `24/24` Arc 6 files and `28/28` Arc 8 files) and caps every rewritten line at its file baseline bound, while standalone Lean `v4.36.0` `module` fixtures (`CompactCse`, `WrapperAliasStrict`, `PrivateDedupe`) formally prove definitional (`rfl`), binder-plicity, universe, and `.eq_1` equation-lemma invariance under hardened `leanchecker`.
-3. **Upstream Small-Runner CI Discovery (`scripts/quick-check.py:80`), Adaptive Bin-Packing & G4–G5 Airlock Rehearsal Harness (Section 5 & Section 6.4)**: Read-only inspection of the upstream CI controller revealed an undocumented deletion-deferral rule (`not (candidate/name).is_file()` forces full-build deferral). Consequently, across the `18` Arc 6 shards, **all `14` `Z-C0` deletion shards and the `1` `Z-C4` hub shard (`127,440` modules) defer to the full sandbox pool (`ci-build.py`)**, leaving the **`3` in-place `Z-C2` shards (`SHARD-ZC2-01..03`, `8` roots each, `8–12` closure modules, `−19,052` lines / `−673.0 KB`) as the highest-velocity first pilot candidates for remote `quick-check`**. In **Arc 8 (`v1.1`)**, greedy **Min-Closure-Union Bin-Packing** (`argmin |S ∪ A(m)|`, `|S| ≤ 8`, `|S ∪ A(m)| ≤ 2,000`) lifts small-runner `quick-check` eligibility across the `1,080`-file portfolio from **`413` files (`53` shards) to `505` files (`66` shards, `+92` files / `+22.3%`)**. We codify and verify fail-closed guards and **16 adversarial negative controls** (`NEG-R1`..`NEG-R8` + `NEG-S1`..`NEG-S8`) enforcing strict anti-theater provenance (`rehearsal_mode = true`, `remote_ci_attestation = false`, `target_repo_mutation_allowed = false`).
-4. **Triple-Compartment Standalone Verification & Septuple Byte-for-Byte Parity (Section 2 & Section 6.4)**: Every invariant is verified strictly independently ("no combo") across **Lean `v4.36.0`** (`120/120` atomic guards across `10` executables, `19/19` `leanchecker`-verified modules), **Rust `1.100.0`** (`13` zero-unsafe crates, `-D warnings`), and **Open-Source Swift `6.4.3`** (`11` Swift Testing suites, strict Swift 6 concurrency), achieving **$\Delta_{\text{parity}} = 0$ byte-for-byte JSON parity** across all seven cross-language engines (`ground`, `airlock`, `census`, `emit`, `patch`, `rehearsal`, `synth`).
+1. **Concrete Multi-Zone AST Patch Synthesis & Pure In-Memory Round-Trip Verification (Section 3 & Section 4)**: Across the opening three mutually disjoint, interface-isolated zones totaling **137 target files** (`56,865` source lines, `4,380,145` bytes)—unreferenced dead leaves (`Z-C0`, `112` files), explicit `@`-application chains in `CapelliIdentities` (`Z-C2`, `24` files), and redundant transitive imports in the `EveryCharacterOfLiteratureOfVWin` merge hub (`Z-C4`, `1` file)—our deterministic AST-aware generator reclaims **32,166 source lines (−56.6%)** and **1,650,480 raw bytes (−37.7%)**. All **137/137** emitted unified-diff patches pass pure in-memory hunk round-trip reconstruction, token-stream or transitive-closure invariance, and read-only `git apply --check` against baseline `51d9b1a280`. In **Arc 8 (hardened for `v1.2`)**, expanding synthesis across all **5 Zone C tracks (`Z-C0`, `Z-C1A`, `Z-C2`, `Z-C3`, `Z-C4`)** with cluster-atomic `Z-C3` bin-packing and same-namespace direct reuse strictly contains all `137/137` Arc 6 files and scales the verified clean-room budget to **1,080 files**, **−55,197 source lines (−51.6%)**, and **−3,956,435 raw bytes (−3.96 MB, −44.2%)**, with **1,080/1,080** passing read-only `git apply --check`.
+2. **Layout-Safe Bounded-Width Wrapping & Lean `v4.36.0` `module` Pre-Flight Proofs (Section 3.2 & Section 6.4)**: Introducing a fail-closed layout-keyword/comment/bar scanner (`1,179` spans guarded and skipped in Arc 6) paired with `≤ 160`-character 2-space continuation wrapping across `2,567` balanced `@`-spans preserves exact whitespace-tokenized identity (`tok(before) == tok(after)` on `24/24` Arc 6 files and `28/28` Arc 8 files) and caps every rewritten line at its file baseline bound, while standalone Lean `v4.36.0` `module` fixtures (`CompactCse`, `WrapperAliasStrict`, `PrivateDedupe`) formally prove definitional (`rfl`), binder-plicity, universe, same-namespace/cross-namespace deduplication, and `.eq_1` equation-lemma invariance under hardened `leanchecker`.
+3. **Upstream Small-Runner CI Discovery (`scripts/quick-check.py:80`), Cluster-Atomic Bin-Packing & G4–G5 Airlock Rehearsal (Section 5 & Section 6.4)**: Read-only inspection of the upstream CI controller revealed an undocumented deletion-deferral rule (`not (candidate/name).is_file()` forces full-build deferral). Under cluster-atomic **Min-Closure-Union Bin-Packing** (`argmin |S ∪ A(m)|`, `|S| ≤ 8`, `|S ∪ A(m)| ≤ 2,000`, `0/19` split `Z-C3` clusters), small-runner `quick-check` eligibility across the `1,080`-file portfolio rises from **`404` files (`51` shards) to `504` files (`66` shards, `+100` files / `+24.8%`)**. Fail-closed guards enforce **25 adversarial negative controls** (`NEG-R1`..`NEG-R8` + `NEG-S1`..`NEG-S9` + `NEG-W1`..`NEG-W8`) under strict `PRIN-06` anti-spoof governance.
+4. **Live Remote Lean `v4.36.0` Wave 1 Execution Across 6 Parallel PRs (`v1.2`, Section 6.5)**: Launching six parallel flight-article PRs (`#1`–`#6`, all kept OPEN off frozen `51d9b1a280`) across three zones—completing **`28/28` `Z-C2` `CapelliIdentities` files** (`PR #1`–`#4`), executing the first live **`Z-C1A` forwarding wrapper shard** (`PR #5`, `7` `A1-alias` + `1` `A2-tight-theorem`), and executing the first live **cluster-atomic `Z-C3` private-lemma deduplication shard** (`PR #6`, `4` complete atomic clusters covering both same-namespace direct reuse and cross-namespace `private abbrev`)—achieved **6/6 first-run PASS** on hosted GitHub `ubuntu-latest` runners (`44` roots, **`−19,150` lines / `−680,141` bytes**, **`646.53s` remote `lake build` + `295.60s` independent `leanchecker`**), plus automated **G2+G4 downstream probes** compiling **`8` real downstream importers (`76.34s`) and `21` `@`-binder-plicity `#check` declarations (`0` errors)** while keeping `full_g5_attested = false`.
+5. **Triple-Compartment Standalone Verification & Octuple (`8/8`) Byte-for-Byte Parity (Section 2 & Section 6.5)**: Every invariant is verified strictly independently ("no combo") across **Lean `v4.36.0`** (`128/128` atomic guards across `11` executables, `20/20` `leanchecker`-verified modules), **Rust `1.100.0`** (`14` zero-unsafe crates, `-D warnings`), and **Open-Source Swift `6.4.3`** (`12` Swift Testing suites, strict Swift 6 concurrency), achieving **$\Delta_{\text{parity}} = 0$ byte-for-byte JSON parity** across all **eight** cross-language engines (`ground`, `airlock`, `census`, `emit`, `patch`, `rehearsal`, `synth`, `wave`).
 
 ---
 
@@ -27,7 +28,7 @@ We report four primary engineering and empirical contributions (extended in **v1
 
 - [1. Introduction & Relationship to Working Paper 001](#1-introduction--relationship-to-working-paper-001)
 - [2. Clean-Room Methodology, Correspondence Governance & Zero-Copy Constraints](#2-clean-room-methodology-correspondence-governance--zero-copy-constraints)
-  - [2.1 The Correspondence Principle Across Rung 1–Arc 8](#21-the-correspondence-principle-across-rung-1arc-8)
+  - [2.1 The Correspondence Principle Across Rung 1–Arc 9](#21-the-correspondence-principle-across-rung-1arc-9)
   - [2.2 Zero-Copy Clean-Room Boundary (`UP-08`) & Anti-Theater Provenance (`PRIN-06`)](#22-zero-copy-clean-room-boundary-up-08--anti-theater-provenance-prin-06)
   - [2.3 Strict Standalone Compartment Architecture ("No Combo")](#23-strict-standalone-compartment-architecture-no-combo)
 - [3. Concrete AST Transform Architecture & Lean `v4.36.0` Pre-Flight Proofs](#3-concrete-ast-transform-architecture--lean-v4360-pre-flight-proofs)
@@ -43,8 +44,9 @@ We report four primary engineering and empirical contributions (extended in **v1
   - [5.1 Upstream `quick-check.py:80` Deletion-Deferral Discovery](#51-upstream-quick-checkpy80-deletion-deferral-discovery)
   - [5.2 Exact G4–G5 Receipt Contracts (`RG-1`..`RG-6`)](#52-exact-g4g5-receipt-contracts-rg-1rg-6)
   - [5.3 Eight Adversarial Negative Controls (`NEG-R1`..`NEG-R8`) & Lean Kernel Soundness Theorems](#53-eight-adversarial-negative-controls-neg-r1neg-r8--lean-kernel-soundness-theorems)
-- [6. Limitations, Flight-Article Pilot Readiness & v1.1 Arc 8 Expansion](#6-limitations-flight-article-pilot-readiness--v11-arc-8-expansion)
-  - [6.4 v1.1 Addendum — Arc 8 Adaptive 5-Zone Synthesis & Bin-Packing Expansion](#64-v11-addendum--arc-8-adaptive-5-zone-synthesis--bin-packing-expansion)
+- [6. Limitations, Flight-Article Pilot Readiness, Arc 8 Expansion & Live Wave 1 Execution](#6-limitations-flight-article-pilot-readiness-arc-8-expansion--live-wave-1-execution)
+  - [6.4 v1.1 Addendum — Arc 8 Adaptive 5-Zone Synthesis & Cluster-Atomic Bin-Packing](#64-v11-addendum--arc-8-adaptive-5-zone-synthesis--cluster-atomic-bin-packing)
+  - [6.5 v1.2 Addendum — Arc 9 Live Remote Lean `v4.36.0` G4 Wave 1 Execution & Multi-Zone Verification](#65-v12-addendum--arc-9-live-remote-lean-v4360-g4-wave-1-execution--multi-zone-verification)
 - [7. Primary Bibliography & Standards](#7-primary-bibliography--standards)
 - [Appendix A. Clean-Room Provenance, Digests & Reproducibility Commands](#appendix-a-clean-room-provenance-digests--reproducibility-commands)
 
@@ -58,17 +60,17 @@ Between Paper 001's observational baseline and an actual remote CI build on the 
 
 1. **Structural statistics are not executable patches.** Knowing that a hub imports `5,308` modules or that `24` `CapelliIdentities` files exhibit extreme indentation depth does not prove that deterministic, syntax-safe, diff-readable edits exist without breaking Lean 4's layout rules, `module` visibility boundaries, or `.eq_1` equation lemmas.
 2. **Local syntactic validity is not remote CI acceptance.** Because compiling the complete proof from scratch requires roughly `187–240` core-hours and `> 150 GB` RAM for `lean4export`, practical upstream contributions must respect the exact admission predicates of the upstream CI controllers (`scripts/quick-check.py`, `scripts/ci-build.py`, `comparator.json`, `export-targets.txt`, and dual-kernel `leanchecker-paranoid` + `nanoda_bin` replay).
-3. **Pre-flight simulation must never impersonate remote attestation.** In large formalization workflows, mixing local rehearsals with real remote CI receipts creates an unacceptable audit hazard.
+3. **Pre-flight simulation must never impersonate remote attestation.** In large formalization workflows, mixing local rehearsals with real remote CI receipts—or promoting changed-module G4 diagnostics to full G5 release claims—creates an unacceptable audit hazard.
 
-Working Paper 002 documents the resolution of all three challenges across **Arcs 4–8** of `SCargo`, using the harmonized cross-era lexicon (`data/sources/standard_vocabulary_v1.json`, `v1.1.0`) established in Paper 001, enforcing strict code/data separation (`AUD-07`) across every empirical chart and table, and providing a zero-CDN offline interactive companion reader ([`index.html`](index.html)).
+Working Paper 002 documents the resolution of all three challenges across **Arcs 4–9** of `SCargo`, using the harmonized cross-era lexicon (`data/sources/standard_vocabulary_v1.json`, `v1.1.0`) established in Paper 001, enforcing strict code/data separation (`AUD-07`) across every empirical chart and table, and providing a zero-CDN offline interactive companion reader ([`index.html`](index.html)).
 
 ---
 
 ## 2. Clean-Room Methodology, Correspondence Governance & Zero-Copy Constraints
 
-### 2.1 The Correspondence Principle Across Rung 1–Arc 8
+### 2.1 The Correspondence Principle Across Rung 1–Arc 9
 
-Every stage of `SCargo` is governed by **The Correspondence Principle** (Bohr, 1920): any higher verification arc MUST smoothly contain every lower rung's guarantees without regression ($\Delta_{\text{logic}} = 0$, $\Delta_{\text{parity}} = 0$). Table 1 summarizes the monotonic progression from Rung 1 boundary-seam defense through Arc 8's adaptive 5-zone synthesis and Min-Closure-Union sharding.
+Every stage of `SCargo` is governed by **The Correspondence Principle** (Bohr, 1920): any higher verification arc MUST smoothly contain every lower rung's guarantees without regression ($\Delta_{\text{logic}} = 0$, $\Delta_{\text{parity}} = 0$). Table 1 summarizes the monotonic progression from Rung 1 boundary-seam defense through Arc 9's live remote Lean `v4.36.0` Wave 1 verification ledger.
 
 | Rung / Arc | Release | Verification Objective | Key Verified Artifact |
 |---|---|---|---|
@@ -79,22 +81,23 @@ Every stage of `SCargo` is governed by **The Correspondence Principle** (Bohr, 1
 | **Arc 5** | `v0.7.0` | Real Lean `v4.36.0` `module` pre-flight fixtures (`Leaf`, `Mid`, `WrapAlias`, `HubPruned`) + dual-route `UP-07` shards (`emit`) | `transfer/bundles/arc5_preflight_bundles_v1.json` |
 | **Arc 6** | `v0.8.0` | Concrete AST-aware unified-diff patch generator & pure in-memory round-trip verifier (`patch`) + `CompactCse` proof | `transfer/patches/arc6_patch_plan_v1.json` |
 | **Arc 7** | `v0.9.0` | G4–G5 CI receipt ingestor (`stage`/`ingest`/`verify`), `quick-check.py:80` routing refinement & Paper 002 `AUD-07` publication | `transfer/rehearsal/arc7_g4_g5_rehearsal_v1.json` |
-| **Arc 8** | `v0.10.0` | Full 5-zone adaptive AST synthesizer (`synth`), Lean `WrapperAliasStrict` + `PrivateDedupe` proofs, Min-Closure-Union bin-packing & Paper 002 `v1.1` offline reader | `transfer/patches/arc8_adaptive_synth_plan_v1.json` |
+| **Arc 8** | `v0.10.0` | Full 5-zone adaptive AST synthesizer (`synth`), Lean `WrapperAliasStrict` + `PrivateDedupe` proofs, cluster-atomic Min-Closure-Union bin-packing & Paper 002 offline reader | `transfer/patches/arc8_adaptive_synth_plan_v1.json` |
+| **Arc 9** | `v0.11.0` | Live remote Lean `v4.36.0` G4 Wave 1 execution across 6 parallel PRs (`#1`–`#6`), G2+G4 downstream signature probes, multi-receipt verifier (`wave`), octuple (`8/8`) parity & Paper 002 `v1.2` Figure 5 | `transfer/receipts/pilot_wave1_ledger_v1.json` |
 
 ### 2.2 Zero-Copy Clean-Room Boundary (`UP-08`) & Anti-Theater Provenance (`PRIN-06`)
 
-Two non-negotiable operational constraints govern all Arc 4–Arc 7 deliverables:
+Two non-negotiable operational constraints govern all Arc 4–Arc 9 deliverables:
 
-- **Zero Verbatim Upstream Copy (`UP-08`)**: No upstream Lean proof body or raw `.patch` hunk containing upstream source lines is committed into `SCargo`. Instead, `transfer/patches/arc6_patch_plan_v1.json` records deterministic SHA-256 digests (`before_sha256`, `after_sha256`, `patch_sha256`), structural operation counts, and round-trip verdicts, while optional `.patch` materialization writes only to scratch space outside git tracking. All Lean `v4.36.0` pre-flight fixtures (`SCargoLean/Preflight/*.lean`) are synthetic clean-room analogs authored from scratch under MIT copyright.
-- **Anti-Theater Honesty (`PRIN-06`)**: Because the verified reference repository remains **100% read-only (`0` dirty files)** throughout Arc 7, `transfer/rehearsal/arc7_g4_g5_rehearsal_v1.json` explicitly encodes `"rehearsal_mode": true`, `"remote_ci_attestation": false`, and `"target_repo_mutation_allowed": false`. Lean kernel theorems, Rust guards, and Swift guards independently reject any attempt to claim remote G5 release attestation from a rehearsal artifact (`NEG-R8`).
+- **Zero Verbatim Upstream Copy (`UP-08`)**: No upstream Lean proof body or raw `.patch` hunk containing upstream source lines is committed into `SCargo`. Instead, `transfer/patches/arc6_patch_plan_v1.json` and `arc8_adaptive_synth_plan_v1.json` record deterministic SHA-256 digests (`before_sha256`, `after_sha256`, `patch_sha256`), structural operation counts, and round-trip verdicts, while optional `.patch` materialization writes only to scratch space outside git tracking. All Lean `v4.36.0` pre-flight fixtures (`SCargoLean/Preflight/*.lean`) are synthetic clean-room analogs authored from scratch under MIT copyright.
+- **Anti-Theater Honesty (`PRIN-06`)**: Clean-room rehearsal artifacts (`transfer/rehearsal/arc7_g4_g5_rehearsal_v1.json`) explicitly encode `"rehearsal_mode": true`, `"remote_ci_attestation": false`, and `"target_repo_mutation_allowed": false`. Live Wave 1 G4 receipts (`transfer/receipts/pilot_01..pilot_06` and `pilot_wave1_ledger_v1.json`) explicitly encode `"rehearsal_mode": false`, `"remote_ci_attestation": true`, `"full_build": false`, and `"full_g5_attested": false`, and are rejected by Lean, Rust, and Swift if offered to attest full G5 `Main` + `nanoda_bin` release equivalence.
 
 ### 2.3 Strict Standalone Compartment Architecture ("No Combo")
 
 To eliminate single-language blind spots, `SCargo` forbids FFI bridges or cross-language test orchestration. Three completely independent toolchains verify the identical JSON contracts:
 
-- **Lean `v4.36.0` Formal Kernel**: Pure kernel proofs (`warningAsError = true`, zero `sorry`, zero `native_decide`) checked independently by `leanchecker` across all **19 modules** (`16` through Arc 7 + `WrapperAliasStrict`, `PrivateDedupe`, and `AdaptiveSynth` in Arc 8), plus **10 standalone guard executables** executing **120 atomic fail-closed assertions**.
-- **Rust `1.100.0` Systems Engine**: Zero external crates, `#![forbid(unsafe_code)]`, `clippy -D warnings`, executing high-speed read-only scanning, AST patch generation, unified-diff round-trip verification, G4–G5 CI receipt ingestion, and Arc 8 adaptive 5-zone synthesis across **13 workspace crates**.
-- **Open-Source Swift `6.4.3` Contract Engine**: Zero external dependencies, strict Swift 6 concurrency (`Sendable`), `.treatAllWarnings(as: .error)`, zero `try?` / `withUnsafe*`, mirroring all seven cross-language engines to **septuple byte-for-byte JSON parity ($\Delta_{\text{parity}} = 0$)** against Rust.
+- **Lean `v4.36.0` Formal Kernel**: Pure kernel proofs (`warningAsError = true`, zero `sorry`, zero `native_decide`) checked independently by `leanchecker` across all **20 modules** (`19` through Arc 8 + `PilotWave` in Arc 9), plus **11 standalone guard executables** executing **128 atomic fail-closed assertions**.
+- **Rust `1.100.0` Systems Engine**: Zero external crates, `#![forbid(unsafe_code)]`, `clippy -D warnings`, executing high-speed read-only scanning, AST patch generation, unified-diff round-trip verification, G4–G5 CI receipt ingestion, cluster-atomic 5-zone synthesis, and Wave 1 multi-receipt verification across **14 workspace crates**.
+- **Open-Source Swift `6.4.3` Contract Engine**: Zero external dependencies, strict Swift 6 concurrency (`Sendable`), `.treatAllWarnings(as: .error)`, zero `try?` / `withUnsafe*`, mirroring all eight cross-language engines to **octuple (`8/8`) byte-for-byte JSON parity ($\Delta_{\text{parity}} = 0$)** against Rust.
 
 ---
 
@@ -230,19 +233,19 @@ Finally, `SCargoLean.AirlockRehearsal.arc7_smoothly_contains_all_prior_rungs` pr
 
 ---
 
-## 6. Limitations, Flight-Article Pilot Readiness & v1.1 Arc 8 Expansion
+## 6. Limitations, Flight-Article Pilot Readiness, Arc 8 Expansion & Live Wave 1 Execution
 
-1. **No Remote Compilation Claimed Yet (`PRIN-06`)**: Every check reported in Working Paper 002 is an **offline clean-room qualification and rehearsal** against baseline `51d9b1a280`. True Lean elaboration wall-time, peak RSS memory, and exported `.export` term-size deltas require remote execution on upstream `quick-check` and `rh-build` runners (G4–G5).
-2. **Progression from Opening 137-File Tranche to 5-Zone Adaptive Portfolio**: The `137` files qualified in Arc 6 (`−32,166` lines / `−1.65 MB`) represent the highest-confidence opening tranche. Section 6.4 below documents **Arc 8's expansion** across all five disjoint zones (`1,080` files, `−55,155` lines / `−3.96 MB`), demonstrating deterministic clean-room patch synthesis into `Z-C1A` forwarding wrappers, `Z-C3` private-lemma deduplication clusters, expanded `Z-C2`, and `361` `Z-C4` hubs while maintaining strict monotonic containment (`Arc 6 ⊂ Arc 8`).
-3. **Recommended First Live Flight-Article Pilot**: Based on the `quick-check.py:80` discovery, the optimal first live PR against `Ergentics1/Riemannian` remains **`SHARD-ZC2-01`** (`8` in-place `CapelliIdentities` files, `12`-module closure, `−12,141` lines / `−443.2 KB`, `100%` token-stream identical, `max_line_after ≤ 280`). It exercises the fast small-runner `quick-check` path first, produces immediately readable diffs, and supplies genuine remote `result.json` receipts to validate `scargo-rehearsal ingest` end-to-end before advancing the remaining `Z-C2`, `Z-C1A`, `Z-C3` quick-check shards and full `ci-build.py` (`Z-C0`, `Z-C4`) batches through dual-kernel G5 attestation.
+1. **G4 Live Execution Achieved; Full G5 Release Remains Distinct (`PRIN-06`)**: While Arcs 4–8 operated strictly offline (`rehearsal_mode = true`), **Arc 9 (`v1.2`, Section 6.5)** executes **six live remote GitHub Actions G4 builds (`PR #1`–`#6`)** on `Ergentics1/Riemannian` off frozen `main` (`51d9b1a280`). Every live receipt remains strictly scoped to `"changed-modules-only"` (`full_build = false`, `full_g5_attested = false`); full-proof G5 release attestation (`Main` + `leanchecker-paranoid` + `nanoda_bin`) still requires full `ci-build.py` sandbox execution upon rollup.
+2. **Progression from Opening 137-File Tranche to Hardened 5-Zone Adaptive Portfolio**: The `137` files qualified in Arc 6 (`−32,166` lines / `−1.65 MB`) represent the highest-confidence opening tranche. Section 6.4 below documents **Arc 8's cluster-atomic expansion** across all five disjoint zones (`1,080` files, `−55,197` lines / `−3.96 MB`), demonstrating deterministic clean-room patch synthesis into `Z-C1A`, `Z-C3`, expanded `Z-C2`, and `361` `Z-C4` hubs with strict monotonic containment (`Arc 6 ⊂ Arc 8`).
+3. **Wave 1 Flight-Article Execution & Frozen-Main Rollup Protocol**: Section 6.5 records the complete Wave 1 live crossing across **`28/28` `Z-C2` files (`PR #1`–`#4`), `8` `Z-C1A` wrappers (`PR #5`), and `8` atomic `Z-C3` cluster files (`PR #6`)**, all kept **OPEN** off frozen `51d9b1a280` for human rollup decision.
 
-### 6.4 v1.1 Addendum — Arc 8 Adaptive 5-Zone Synthesis & Bin-Packing Expansion
+### 6.4 v1.1 Addendum — Arc 8 Adaptive 5-Zone Synthesis & Cluster-Atomic Bin-Packing
 
-Following v1.0 (`SCargo v0.9.0`), **Arc 8 (`SCargo v0.10.0`)** expanded clean-room AST patch synthesis and Lean `v4.36.0` `module` pre-flight proofs across all five Zone C categories while preserving **zero mutations** to `Ergentics1/Riemannian` (`0` dirty files) and **100.0% containment** of all `137/137` Arc 6 files (`transfer/patches/arc8_adaptive_synth_plan_v1.json`).
+Following v1.0 (`SCargo v0.9.0`), **Arc 8 (`SCargo v0.10.0`, hardened in `v0.11.0`)** expanded clean-room AST patch synthesis and Lean `v4.36.0` `module` pre-flight proofs across all five Zone C categories while preserving **100.0% containment** of all `137/137` Arc 6 files (`transfer/patches/arc8_adaptive_synth_plan_v1.json`). Pre-flight diff auditing prior to live `Z-C3` crossing hardened `scargo-synth`, `SCargoSynth`, and `SCargoLean.AdaptiveSynth` with **indivisible cluster-atomic `Z-C3` bin-packing** (`SG-5` + `NEG-S9`, `0/19` split clusters) and **same-namespace direct reuse** (`17` of `19` clusters delete duplicates directly rather than redeclaring colliding `private abbrev` names).
 
 ![Figure 4 — Arc 8 Full 5-Zone Adaptive Synthesis Portfolio & Min-Closure-Union Bin-Packing](figures/fig4_arc8_adaptive_sharding_and_5zone_portfolio.png)
 
-**Figure 4** and **Table 3** summarize the verified Arc 8 portfolio (**1,080 files**, **29,408 AST ops**, **1,080/1,080** pure in-memory hunk round-trip PASS, **1,080/1,080** read-only `git apply --check` PASS):
+**Figure 4** and **Table 3** summarize the hardened Arc 8 portfolio (**1,080 files**, **29,408 AST ops**, **1,080/1,080** pure in-memory hunk round-trip PASS, **1,080/1,080** read-only `git apply --check` PASS):
 
 | Zone | Target Scope & Mechanism | Files | Lines Before | Lines After | Saved Lines | Line Δ | Saved Bytes | Byte Δ | Quick-Check Shards (Files) | Full-Build Shards (Files) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -250,15 +253,39 @@ Following v1.0 (`SCargo v0.9.0`), **Arc 8 (`SCargo v0.10.0`)** expanded clean-ro
 | **`Z-C2`** | Expanded `CapelliIdentities` `≤160`-char layout-free `@`-collapse | 28 | 43,013 | 23,942 | **−19,071** | −44.3% | **−673,530** (−673.5 KB) | −20.4% | 4 (28) | 0 (0) |
 | **`Z-C0`** | `FlagMeasures` unreferenced dead leaves (in-degree `0`) | 112 | 8,060 | 0 | **−8,060** | −100.0% | **−468,760** (−468.8 KB) | −100.0% | 0 (0) | 7 (112) |
 | **`Z-C1A`** | Dual-mode wrappers (`239` Mode `A1` strict alias + `299` Mode `A2` tight theorem) | 538 | 7,795 | 4,692 | **−3,103** | −39.8% | **−351,346** (−351.3 KB) | −47.7% | 59 (455) | 6 (83) |
-| **`Z-C3`** | Self-contained acyclic private-lemma deduplication (`19` clusters) | 41 | 5,098 | 4,720 | **−378** | −7.4% | **−21,660** (−21.7 KB) | −6.8% | 3 (22) | 2 (19) |
-| **Total** | **Combined Arc 8 Five-Zone Portfolio (`Arc 6 ⊂ Arc 8`)** | **1,080** | **106,936** | **51,781** | **−55,155** | **−51.6%** | **−3,955,093** (**−3.96 MB**) | **−44.2%** | **66 (505)** | **38 (575)** |
+| **`Z-C3`** | Indivisible acyclic private-lemma deduplication (`19` clusters, same-NS reuse + cross-NS `abbrev`) | 41 | 5,098 | 4,678 | **−420** | −8.2% | **−23,002** (−23.0 KB) | −7.2% | 3 (21) | 2 (20) |
+| **Total** | **Combined Arc 8 Five-Zone Portfolio (`Arc 6 ⊂ Arc 8`)** | **1,080** | **106,936** | **51,739** | **−55,197** | **−51.6%** | **−3,956,435** (**−3.96 MB**) | **−44.2%** | **66 (504)** | **38 (576)** |
 
-Four technical advances distinguish Arc 8:
+Four technical advances distinguish hardened Arc 8:
 
-1. **Lean `v4.36.0` `module` Wrapper & Dedupe Proofs**: Testing directly on local Lean `v4.36.0` confirmed that untyped `theorem foo := bar` fails elaboration (`inferDefTypeFailed`), whereas `abbrev _root_.X := @_root_.Target` inside `module` + `@[expose] public section` (`SCargoLean/Preflight/WrapperAliasStrict.lean`) compiles with **0 warnings under `warningAsError = true`**, preserves implicit `{α}` / instance `[Inst]` / universe `.{u}` binder plicity by `rfl`, and handles `Classical.choice` without `noncomputable`. A second fixture (`SCargoLean/Preflight/PrivateDedupe.lean`) proves that promoting a shared helper for `Z-C3` preserves `rfl` across independent sibling consumers.
-2. **Adaptive Min-Closure-Union Bin-Packing (`SG-6`)**: Under upstream `scripts/quick-check.py:80` (`≤ 8` changed roots, `≤ 2,000` ancestor closure union, zero deletions), naive alphabetical 8-file chunking qualifies only **`413` files (`53` shards)** for `quick-check`. Greedy Min-Closure-Union bin-packing (`argmin |S ∪ A(m)|`) clusters files with overlapping ancestor cones, unlocking **`505` files (`66` shards, `+92` files / `+22.3%` lift)** across `Z-C1A` (`455` files, `≤ 1,979` closure), `Z-C2` (`28` files, `≤ 10` closure), and `Z-C3` (`22` files, `≤ 1,803` closure).
-3. **Septuple Byte-for-Byte Cross-Language Parity ($\Delta_{\text{parity}} = 0$)**: Rust `scargo-synth` and Swift `SCargoSynth` independently verify `SG-1`..`SG-7` and `8/8` Arc 8 adversarial negative controls (`NEG-S1`..`NEG-S8`), yielding identical verification digest `synth_digest_sha256 = 345e200d3153eb1f11cd56a2a9cbead44e44a78b4a23e2ed3dbe89718db43dfc` ($\Delta_{\text{parity}} = 0$), backed by `19/19` Lean `leanchecker` modules and `120/120` Lean atomic guards.
-4. **Offline Zero-CDN Interactive Reader (`index.html`)**: Paper 002 now ships with a single-file, zero-CDN, dark/light-adaptive interactive reader ([`index.html`](index.html)) validated by our expanded `10`-test `AUD-07` test suite (`test_render_figures.py`).
+1. **Lean `v4.36.0` `module` Wrapper & Dual-Mode `Z-C3` Proofs**: Testing directly on local Lean `v4.36.0` confirmed that `abbrev _root_.X := @_root_.Target` (`WrapperAliasStrict.lean`) preserves implicit `{α}` / instance `[Inst]` / universe `.{u}` binder plicity by `rfl`, while `PrivateDedupe.lean` proves both same-namespace direct reuse (`sameNamespaceDirectReuse`) and cross-namespace `private abbrev := @_root_...` (`crossNsImplicitCall`, `crossNsExplicitAtCall`) agree definitionally (`rfl`) under `leanchecker`.
+2. **Cluster-Atomic Min-Closure-Union Bin-Packing (`SG-5` + `SG-6`)**: Under upstream `scripts/quick-check.py:80` (`≤ 8` roots, `≤ 2,000` closure union, `0` deletions) plus cluster-atomicity (`0` split `Z-C3` clusters), naive alphabetical 8-file chunking qualifies only **`404` files (`51` shards)**. Indivisible cluster-atomic Min-Closure-Union bin-packing unlocks **`504` files (`66` shards, `+100` files / `+24.8%` lift)** across `Z-C1A` (`455` files, `≤ 1,979` closure), `Z-C2` (`28` files, `≤ 10` closure), and `Z-C3` (`21` files / `10` complete atomic clusters, `≤ 1,802` closure).
+3. **Cross-Language Parity & `9/9` Adversarial Controls (`NEG-S1`..`NEG-S9`)**: Rust `scargo-synth` and Swift `SCargoSynth` independently verify `SG-1`..`SG-7` and all **`9/9`** negative controls (including `NEG-S9` split `Z-C3` cluster rejection), yielding byte-identical digest `synth_digest_sha256 = 9be93085a36bdba775f2afa9a29af9108075dcf18f2e3e6ad5619cd5924cd7ec` ($\Delta_{\text{parity}} = 0$).
+4. **Offline Zero-CDN Interactive Reader (`index.html`)**: Paper 002 ships with a single-file, zero-CDN, dark/light-adaptive interactive reader ([`index.html`](index.html)) validated by our expanded **`12`-test** `AUD-07` suite (`test_render_figures.py`).
+
+### 6.5 v1.2 Addendum — Arc 9 Live Remote Lean `v4.36.0` G4 Wave 1 Execution & Multi-Zone Verification
+
+In **Arc 9 (`SCargo v0.11.0`)**, we transitioned from clean-room rehearsal to **live remote Lean `v4.36.0` + independent `leanchecker` execution** on `Ergentics1/Riemannian` via **six parallel flight-article PRs (`#1`–`#6`)** branched strictly off frozen `main` (`51d9b1a28026d458aef9c9af3df8b083276e3d2d`, repository variable `RH_CI_MANUAL_ONLY=true`, read-only hosted workflow `.github/workflows/scargo-quick-check.yml`). Every PR passed **on its very first CI launch (`6/6 PASS`, `0` retries)**, and every verbatim `SCARGO_G4_RECEIPT` was fetched directly via the GitHub Check-Run Annotations API, verified by `scargo-rehearsal ingest --quick-check`, confirmed fail-closed against G5 spoofing (`--comparator --require-remote-attestation` rejected `6/6`), and aggregated into [`transfer/receipts/pilot_wave1_ledger_v1.json`](../../../transfer/receipts/pilot_wave1_ledger_v1.json).
+
+![Figure 5 — Arc 9 Live Remote Lean v4.36.0 G4 Wave 1 Telemetry & Multi-Zone Verification](figures/fig5_arc9_live_remote_lean436_g4_wave1.png)
+
+**Figure 5** and **Table 4** present the exact live remote Lean `v4.36.0` empirical measurements across all three active Wave 1 zones (`44` verified root modules, **`−19,150` lines / `−680,141` bytes (`−680.1 KB`)**):
+
+| Pilot | PR (State) | Shard ID | Zone | Roots | Closure | Verified Delta | Remote `lake build` | Independent `leanchecker` | G2+G4 Downstream Probe | GitHub Run ID |
+|---|---|---|---|---:|---:|---|---:|---:|---|---:|
+| **PILOT-01** | `#1` (OPEN) | `SHARD-ZC2-01` | `Z-C2` | 8 | 12 | `−12,141` L / `−443,176` B | `38.63s` | `61.77s` | `tok=id` (`Z-C2`) | `45455562131` |
+| **PILOT-02** | `#2` (OPEN) | `SHARD-ZC2-02` | `Z-C2` | 8 | 8 | `−5,846` L / `−194,840` B | `18.27s` | `61.67s` | `tok=id` (`Z-C2`) | `46231478348` |
+| **PILOT-03** | `#3` (OPEN) | `SHARD-ZC2-03` | `Z-C2` | 8 | 10 | `−1,065` L / `−34,986` B | `20.65s` | `60.50s` | `tok=id` (`Z-C2`) | `46231481024` |
+| **PILOT-04** | `#4` (OPEN) | `SHARD-ZC2-04` | `Z-C2` | 4 | 4 | `−19` L / `−528` B | `8.38s` | `15.72s` | `tok=id` (`28/28` `Z-C2` done) | `46231484109` |
+| **PILOT-05** | `#5` (OPEN) | `ASHARD-ZC1A-QC-01` | `Z-C1A` | 8 | 16 | `−35` L / `−4,724` B | `17.50s` | `29.16s` | **4 importers (`48.78s`), 8 `@`-sigs PASS** | `46231487071` |
+| **PILOT-06** | `#6` (OPEN) | `ASHARD-ZC3-QC-01` | `Z-C3` | 8 | 267 | `−44` L / `−1,887` B | `543.10s` | `66.78s` | **4 importers (`27.56s`), 13 `@`-sigs PASS** | `46231489384` |
+| **Total** | **6 OPEN** | **Wave 1 Ledger** | **3 Zones** | **44** | **≤267** | **`−19,150` L / `−680,141` B** | **`646.53s`** | **`295.60s`** | **8 light importers (`76.34s`), 21 `@`-sigs PASS** | **6/6 PASS** |
+
+Three empirical findings emerge directly from live remote execution:
+
+1. **Complete `28/28` `Z-C2` Live Validation in Under `1.5` Minutes of Build Time**: Across PRs `#1`–`#4`, all `28` `CapelliIdentities` balanced-AST rewrites (`−19,071` lines / `−673.5 KB`) compiled in **`85.93s` total `lake build`** and passed **`199.66s` total `leanchecker`** with zero regressions.
+2. **Live Proof of Dual-Mode `Z-C1A` (`alias` + `A2`) & Atomic `Z-C3` (Same-NS + Cross-NS) Downstream Compatibility**: PR `#5` compiled `7` Mode `A1-alias` + `1` Mode `A2-tight-theorem` wrappers (`17.50s` build / `29.16s` `leanchecker`) and passed live compilation of `4` downstream `CompanionTheory` consumers (`InfiniteProductRenormalization`, `MapMulVecEqOfTransposeMulMulEq`, `ExistsRealFlowAdelicUnits`, `CartanDecompositionGL` in `48.78s`) plus `8/8` `#check @_root_...` probes. PR `#6` compiled all `4` complete atomic `Z-C3` clusters (`267` closure modules in `543.10s` build / `66.78s` `leanchecker`), validating both same-namespace direct deletion (`CondConj`/`LtRedConj`, `DiagEq`/`TriCanon`) and cross-namespace `private abbrev` delegation (`HasQExpansion`/`HasSumHilbert`, `KummerSplitting`/`KummerReduction`), alongside `4` live downstream consumers (`LtBasis`, `UnivGr`, `ExistsLiftD`, `PrecompleteOfPowLe` in `27.56s`) and `13/13` `#check @_root_...` probes.
+3. **Standalone Multi-Receipt Verification & Octuple (`8/8`) Parity ($\Delta_{\text{parity}} = 0$)**: `SCargoLean.PilotWave` (`20/20` `leanchecker`, `128/128` guards, `arc9_smoothly_contains_all_prior_rungs`), Rust `scargo-wave`, and Swift `SCargoWave` independently enforce `WG-1`..`WG-6` and `8/8` Wave 1 negative controls (`NEG-W1`..`NEG-W8`), producing exact byte-for-byte parity digest `wave_digest_sha256 = 45030e2f515a457973a03775be1df393a9d4aec3f9e93149670d3e7f39a6e4b6`.
 
 ---
 
@@ -290,41 +317,46 @@ Four technical advances distinguish Arc 8:
 | `lean-toolchain` | `582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a` |
 | `Challenge.lean` pinned export (`verification/NOTES.md`) | `bd484ac9886a96f26b1d9a7a59ebd45b7a70d102c015d4f31f9302bbdd6ab2b9` |
 
-### A.2 Immutable Clean-Room Artifacts & Cross-Language Digests
+### A.2 Immutable Clean-Room & Live Wave 1 Artifacts & Cross-Language Digests
 
 - **Arc 4 High-Mass Census**: [`data/trials/arc4_high_mass_census_v1.json`](../../../data/trials/arc4_high_mass_census_v1.json)
 - **Arc 5 Pre-Flight Bundles**: [`transfer/bundles/arc5_preflight_bundles_v1.json`](../../../transfer/bundles/arc5_preflight_bundles_v1.json)
 - **Arc 6 Concrete Patch Plan**: [`transfer/patches/arc6_patch_plan_v1.json`](../../../transfer/patches/arc6_patch_plan_v1.json) (`patch_digest_sha256 = 07bd85c348946a5c2f67aa646cc58a80d9d54eb5cd03b5f2ad4e0305238dfdaa`)
 - **Arc 7 G4–G5 Airlock Rehearsal**: [`transfer/rehearsal/arc7_g4_g5_rehearsal_v1.json`](../../../transfer/rehearsal/arc7_g4_g5_rehearsal_v1.json) (`rehearsal_digest_sha256 = 072428c7194bcf63c8d8ed22aeebb8a4ffee1ac54743ded8c1135b99d17e16ed`)
-- **Arc 8 Adaptive 5-Zone Synth Plan**: [`transfer/patches/arc8_adaptive_synth_plan_v1.json`](../../../transfer/patches/arc8_adaptive_synth_plan_v1.json) (`synth_digest_sha256 = 345e200d3153eb1f11cd56a2a9cbead44e44a78b4a23e2ed3dbe89718db43dfc`)
+- **Arc 8 Cluster-Atomic 5-Zone Synth Plan**: [`transfer/patches/arc8_adaptive_synth_plan_v1.json`](../../../transfer/patches/arc8_adaptive_synth_plan_v1.json) (`synth_digest_sha256 = 9be93085a36bdba775f2afa9a29af9108075dcf18f2e3e6ad5619cd5924cd7ec`)
+- **Arc 9 Live Remote G4 Wave 1 Ledger**: [`transfer/receipts/pilot_wave1_ledger_v1.json`](../../../transfer/receipts/pilot_wave1_ledger_v1.json) (`wave_digest_sha256 = 45030e2f515a457973a03775be1df393a9d4aec3f9e93149670d3e7f39a6e4b6`)
 - **Paper 002 Offline Interactive Reader**: [`index.html`](index.html)
 - **Paper 002 Presentation Vault**: [`data/sources/paper_002_presentation_v1.json`](../../../data/sources/paper_002_presentation_v1.json)
-- **Paper 002 Dynamic Figure Manifest**: [`figures/figures_manifest.json`](figures/figures_manifest.json)
+- **Paper 002 Dynamic Figure Manifest (`5` PNGs)**: [`figures/figures_manifest.json`](figures/figures_manifest.json)
 - **Standardized Cross-Era Lexicon (`v1.1.0`)**: [`data/sources/standard_vocabulary_v1.json`](../../../data/sources/standard_vocabulary_v1.json)
 
 ### A.3 Standalone Reproduction Commands
 
 ```bash
-# 1. Regenerate all 4 Paper 002 figures + SHA-256 manifest (AUD-07 dynamic render)
+# 1. Regenerate all 5 Paper 002 figures + SHA-256 manifest (AUD-07 dynamic render)
 python3 research/papers/002-clean-room-ast-reduction-and-g4-g5-rehearsal/render_figures.py \
   --patch-plan transfer/patches/arc6_patch_plan_v1.json \
   --bundles transfer/bundles/arc5_preflight_bundles_v1.json \
   --rehearsal transfer/rehearsal/arc7_g4_g5_rehearsal_v1.json \
   --synth-plan transfer/patches/arc8_adaptive_synth_plan_v1.json \
+  --wave-ledger transfer/receipts/pilot_wave1_ledger_v1.json \
   --presentation data/sources/paper_002_presentation_v1.json \
   --out-dir research/papers/002-clean-room-ast-reduction-and-g4-g5-rehearsal/figures
 
-# 2. Run all 10 Paper 002 AUD-07 adversarial, metamorphic & offline-reader tests
+# 2. Run all 12 Paper 002 AUD-07 adversarial, metamorphic & Wave 1 sync tests
 python3 -m unittest discover -s research/papers/002-clean-room-ast-reduction-and-g4-g5-rehearsal -p "test_*.py" -v
 
-# 3. Verify Lean v4.36.0 Arc 7 & Arc 8 standalone suites
-LEAN_ABORT_ON_PANIC=1 lake --dir compartments/lean build SCargoLean airlock_rehearsal_test adaptive_synth_test
+# 3. Verify Lean v4.36.0 Arc 7, Arc 8 & Arc 9 standalone suites (20/20 leanchecker)
+LEAN_ABORT_ON_PANIC=1 lake --dir compartments/lean build SCargoLean airlock_rehearsal_test adaptive_synth_test pilot_wave_test
 LEAN_ABORT_ON_PANIC=1 compartments/lean/.lake/build/bin/airlock_rehearsal_test .
 LEAN_ABORT_ON_PANIC=1 compartments/lean/.lake/build/bin/adaptive_synth_test .
+LEAN_ABORT_ON_PANIC=1 compartments/lean/.lake/build/bin/pilot_wave_test .
 
-# 4. Verify Rust 1.100.0 & Open-Source Swift 6.4.3 rehearsal & synth parity (Delta = 0)
+# 4. Verify Rust 1.100.0 & Open-Source Swift 6.4.3 octuple parity (Delta = 0)
 diff -u <(compartments/rust/target/release/scargo-rehearsal verify --root . --json) \
         <(compartments/swift/.build/release/scargo-rehearsal --root . --json)
 diff -u <(compartments/rust/target/release/scargo-synth verify --root . --json) \
         <(compartments/swift/.build/release/scargo-synth --root . --json)
+diff -u <(compartments/rust/target/release/scargo-wave verify --root . --json) \
+        <(compartments/swift/.build/release/scargo-wave --root . --json)
 ```

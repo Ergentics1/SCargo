@@ -1,0 +1,12 @@
+# Copyright (c) 2026 Ergentics, LLC
+# Licensed under the MIT License. See LICENSE in the project root.
+
+[package]
+name = "scargo-wave"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Arc 9 live remote G4 Wave 1 multi-receipt ledger verifier and PRIN-06 anti-spoof engine."
+
+[lints]
+workspace = true

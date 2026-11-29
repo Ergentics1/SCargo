@@ -46,4 +46,23 @@ end ConsumerBeta
 theorem cross_consumer_dedupe_rfl :
     @ConsumerAlpha.alphaMain = @ConsumerBeta.betaMain := rfl
 
+/-- Implicit/instance-polymorphic promoted host helper modeling Z-C3 host promotion. -/
+theorem promotedPolyHelper {α : Type} [Inhabited α] (x y : α) (h : x = y) : y = x :=
+  h.symm
+
+/-- Same-namespace sibling directly reuses promoted host declaration without redeclaring. -/
+theorem sameNamespaceDirectReuse {α : Type} [Inhabited α] (x y : α) (h : x = y) : y = x :=
+  promotedPolyHelper x y h
+
+namespace CrossNamespaceSibling
+/-- Cross-namespace sibling delegates via `private abbrev := @_root_...` preserving implicit/instance plicity. -/
+private abbrev promotedPolyHelper := @_root_.SCargoLean.Preflight.PrivateDedupe.promotedPolyHelper
+
+theorem crossNsImplicitCall : (0 : Nat) = 0 := promotedPolyHelper 0 0 rfl
+theorem crossNsExplicitAtCall : (0 : Nat) = 0 := @promotedPolyHelper Nat _ 0 0 rfl
+end CrossNamespaceSibling
+
+theorem same_and_cross_ns_poly_defeq :
+    sameNamespaceDirectReuse (0 : Nat) 0 rfl = CrossNamespaceSibling.crossNsImplicitCall := rfl
+
 end SCargoLean.Preflight.PrivateDedupe

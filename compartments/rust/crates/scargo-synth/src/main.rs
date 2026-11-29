@@ -115,7 +115,7 @@ fn main() -> ExitCode {
                             r.adaptive_quick_check_files
                         );
                         println!(
-                            "  SG-7 Negative Controls Rejected:  {} ({}/8)",
+                            "  SG-7 Negative Controls Rejected:  {} ({}/9)",
                             r.sg7_all_negatives_pass, r.sg7_negatives_rejected
                         );
                         println!("  INPUT DIGESTS SHA-256:            {}", r.input_digests_sha256);
@@ -146,10 +146,10 @@ fn main() -> ExitCode {
 mod tests {
     use scargo_synth::{
         BinPackItem, QUICK_CHECK_MAX_CLOSURE, QUICK_CHECK_MAX_ROOTS, apply_unified_diff,
-        emit_unified_diff_from_edits, rewrite_z2_adaptive, run_8_negative_controls,
+        emit_unified_diff_from_edits, rewrite_z2_adaptive, run_9_negative_controls,
         run_naive_vs_adaptive_bin_packing, sha256_hex, split_lf_lines, verify_arc8_synth,
     };
-    use std::collections::BTreeSet;
+    use std::collections::{BTreeSet, HashMap};
     use std::path::Path;
 
     #[test]
@@ -158,7 +158,7 @@ mod tests {
             sha256_hex(b"abc"),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
-        assert_eq!(run_8_negative_controls(), 8);
+        assert_eq!(run_9_negative_controls(), 9);
     }
 
     #[test]
@@ -168,6 +168,7 @@ mod tests {
         items.push(BinPackItem {
             path: "src/A_Heavy.lean".to_string(),
             zone_id: "Z-C1A".to_string(),
+            atomic_group_id: None,
             has_deleted_files: false,
             saved_lines: 15,
             saved_bytes: 1500,
@@ -181,6 +182,7 @@ mod tests {
             items.push(BinPackItem {
                 path: format!("src/B_Light{:02}.lean", i),
                 zone_id: "Z-C1A".to_string(),
+                atomic_group_id: None,
                 has_deleted_files: false,
                 saved_lines: 12,
                 saved_bytes: 1000,
@@ -202,6 +204,58 @@ mod tests {
     }
 
     #[test]
+    fn z3_atomic_clusters_never_split_across_shards() {
+        // Construct 5 two-file Z-C3 clusters (10 files > QUICK_CHECK_MAX_ROOTS=8) so bin-packing must span >= 2 shards.
+        // Every cluster's host + sibling must land in the exact same shard.
+        let mut items = Vec::new();
+        for k in 1..=5 {
+            let gid = format!("Z3-CL-{:02}", k);
+            let mut c_host = BTreeSet::new();
+            c_host.insert(format!("Host{}", k));
+            c_host.insert("Shared".to_string());
+            let mut c_sib = BTreeSet::new();
+            c_sib.insert(format!("Host{}", k));
+            c_sib.insert(format!("Sib{}", k));
+            c_sib.insert("Shared".to_string());
+            items.push(BinPackItem {
+                path: format!("src/A_Host{:02}.lean", k),
+                zone_id: "Z-C3".to_string(),
+                atomic_group_id: Some(gid.clone()),
+                has_deleted_files: false,
+                saved_lines: 0,
+                saved_bytes: 8,
+                closure: Some(c_host),
+                exact_closure_size: 2,
+            });
+            items.push(BinPackItem {
+                path: format!("src/Z_Sib{:02}.lean", k),
+                zone_id: "Z-C3".to_string(),
+                atomic_group_id: Some(gid),
+                has_deleted_files: false,
+                saved_lines: 10,
+                saved_bytes: 400,
+                closure: Some(c_sib),
+                exact_closure_size: 3,
+            });
+        }
+        let (sum, shards) = run_naive_vs_adaptive_bin_packing(&items);
+        assert_eq!(sum.adaptive_quick_check_files, 10);
+        assert_eq!(shards.len(), 2);
+        let mut path_to_shard: HashMap<String, String> = HashMap::new();
+        for sh in &shards {
+            assert!(sh.changed_roots <= QUICK_CHECK_MAX_ROOTS);
+            for p in &sh.paths {
+                path_to_shard.insert(p.clone(), sh.shard_id.clone());
+            }
+        }
+        for k in 1..=5 {
+            let h = format!("src/A_Host{:02}.lean", k);
+            let s = format!("src/Z_Sib{:02}.lean", k);
+            assert_eq!(path_to_shard.get(&h), path_to_shard.get(&s));
+        }
+    }
+
+    #[test]
     fn z2_adaptive_roundtrip_and_layout_guard_sound() {
         let src = "def f (a b : Nat) : Nat :=\n  (@HAdd.hAdd\n    Nat\n    Nat\n    (@HMul.hMul\n      Nat\n      a\n      b)\n    a)\n";
         let res = rewrite_z2_adaptive(src, 160);
@@ -215,12 +269,12 @@ mod tests {
     }
 
     #[test]
-    fn arc8_synth_plan_verifies_all_7_guards_and_8_negatives() {
+    fn arc8_synth_plan_verifies_all_7_guards_and_9_negatives() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
         let r = verify_arc8_synth(&root).expect("arc8 synth verify must succeed");
         assert!(r.all_passed, "expected all Arc 8 guards PASS: {:?}", r);
         assert!(r.total_files >= 500);
         assert!(r.adaptive_quick_check_files >= r.naive_quick_check_files);
-        assert_eq!(r.sg7_negatives_rejected, 8);
+        assert_eq!(r.sg7_negatives_rejected, 9);
     }
 }

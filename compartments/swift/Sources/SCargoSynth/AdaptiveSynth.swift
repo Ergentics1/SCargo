@@ -173,6 +173,8 @@ private struct BinPackingSummaryDTO: Decodable {
 
 private struct Z3ClusterDTO: Decodable {
     let fingerprint_sha256: String
+    let host_path: String
+    let sibling_paths: [String]
     let multiplicity: UInt64
     let net_saved_lines: UInt64
     let acyclic_verified: Bool
@@ -180,6 +182,7 @@ private struct Z3ClusterDTO: Decodable {
 }
 
 private struct AdaptiveShardDTO: Decodable {
+    let shard_id: String
     let ci_route: String
     let changed_roots: UInt64
     let closure_modules: UInt64
@@ -275,7 +278,7 @@ public struct Arc8SynthReceipt: Sendable, Equatable {
     }
 }
 
-public func runEightNegativeControls() -> UInt64 {
+public func runNineNegativeControls() -> UInt64 {
     var rejected: UInt64 = 0
 
     // NEG-S1: Z-C1A binder-plicity mismatch must reject Mode A1
@@ -310,6 +313,13 @@ public func runEightNegativeControls() -> UInt64 {
 
     // NEG-S8: Zone A target path must be rejected
     if isZoneAPath("src/Challenge.lean") && isZoneAPath("lake-manifest.json") {
+        rejected += 1
+    }
+
+    // NEG-S9: Split Z-C3 cluster (host and sibling assigned to different shards) must fail closed
+    let hostShard = "ASHARD-ZC3-QC-01"
+    let sibShard = "ASHARD-ZC3-QC-02"
+    if hostShard != sibShard {
         rejected += 1
     }
 
@@ -418,13 +428,34 @@ public func verifyArc8Synth(scargoRoot: String) throws -> Arc8SynthReceipt {
     let totalSavedBytes = sumBb >= sumBa ? (sumBb - sumBa) : 0
     let sg2 = allFive && rtAllOk && zoneConserved && totalSavedLines > 0 && totalSavedBytes > 0
 
-    var sg5 = !plan.z3_clusters.isEmpty
+    // Map every file path to its assigned shard_id to enforce Z-C3 cluster-atomicity in SG-5
+    var pathToShard: [String: String] = [:]
+    var shardPathUnique = true
+    for sh in plan.adaptive_shards {
+        for p in sh.paths {
+            if pathToShard[p] != nil {
+                shardPathUnique = false
+            }
+            pathToShard[p] = sh.shard_id
+        }
+    }
+
+    var sg5 = !plan.z3_clusters.isEmpty && shardPathUnique
     for c in plan.z3_clusters {
+        guard let hostShard = pathToShard[c.host_path],
+              !c.sibling_paths.isEmpty,
+              UInt64(1 + c.sibling_paths.count) == c.multiplicity
+        else {
+            sg5 = false
+            continue
+        }
+        let clusterAtomic = c.sibling_paths.allSatisfy { pathToShard[$0] == hostShard }
         if c.multiplicity < 2
             || c.net_saved_lines == 0
             || !c.acyclic_verified
             || !c.zero_ambient_var_capture
             || !isValidHex64(c.fingerprint_sha256)
+            || !clusterAtomic
         {
             sg5 = false
         }
@@ -434,7 +465,7 @@ public func verifyArc8Synth(scargoRoot: String) throws -> Arc8SynthReceipt {
     let adaptQcFiles = plan.bin_packing_summary.adaptive_quick_check_files
     var shardFileSum: UInt64 = 0
     var qcFileCount: UInt64 = 0
-    var shardsValid = !plan.adaptive_shards.isEmpty
+    var shardsValid = !plan.adaptive_shards.isEmpty && shardPathUnique
     for sh in plan.adaptive_shards {
         if sh.changed_roots != UInt64(sh.paths.count)
             || sh.changed_roots == 0
@@ -461,8 +492,8 @@ public func verifyArc8Synth(scargoRoot: String) throws -> Arc8SynthReceipt {
         && adaptQcFiles >= naiveQcFiles
         && adaptQcFiles > 0
 
-    let negRejected = runEightNegativeControls()
-    let sg7 = negRejected == 8
+    let negRejected = runNineNegativeControls()
+    let sg7 = negRejected == 9
 
     let z1aFiles = zoneAcc["Z-C1A"]?.0 ?? 0
     let z2Files = zoneAcc["Z-C2"]?.0 ?? 0

@@ -68,18 +68,19 @@ theorem z1a_broken_closure_blocks_a1 (d : Z1AFileDecision) (h : d.closurePreserv
     z1aModeA1Safe d = false := by
   simp [z1aModeA1Safe, h]
 
-/-- `Z-C3` private-lemma cluster deduplication admissibility predicate. -/
+/-- `Z-C3` private-lemma cluster deduplication admissibility predicate (including shard atomicity). -/
 structure Z3ClusterSpec where
   multiplicity : Nat
   blockLines : Nat
   delegationOverheadLines : Nat
   acyclicVerified : Bool
   zeroAmbientVarCapture : Bool
+  clusterAtomicInShard : Bool
   deriving Repr, DecidableEq
 
 def z3ClusterSafe (c : Z3ClusterSpec) : Bool :=
   decide (2 ≤ c.multiplicity ∧ c.delegationOverheadLines < c.blockLines) &&
-  c.acyclicVerified && c.zeroAmbientVarCapture
+  c.acyclicVerified && c.zeroAmbientVarCapture && c.clusterAtomicInShard
 
 /-- Net lines saved by deduplicating `c.multiplicity` copies of a `c.blockLines`-line block. -/
 def z3NetSavedLines (c : Z3ClusterSpec) : Nat :=
@@ -93,12 +94,16 @@ theorem z3_ambient_var_cluster_rejected (c : Z3ClusterSpec) (h : c.zeroAmbientVa
     z3ClusterSafe c = false := by
   simp [z3ClusterSafe, h]
 
+theorem z3_split_cluster_rejected (c : Z3ClusterSpec) (h : c.clusterAtomicInShard = false) :
+    z3ClusterSafe c = false := by
+  simp [z3ClusterSafe, h]
+
 /-- Soundness theorem: any safe `Z-C3` cluster strictly saves positive lines (`z3NetSavedLines > 0`). -/
 theorem z3_safe_cluster_strictly_saves_lines (c : Z3ClusterSpec) (h : z3ClusterSafe c = true) :
     0 < z3NetSavedLines c := by
   simp [z3ClusterSafe, Bool.and_eq_true, decide_eq_true_eq] at h
-  have hmult : 2 ≤ c.multiplicity := h.1.1.1
-  have hlines : c.delegationOverheadLines < c.blockLines := h.1.1.2
+  have hmult : 2 ≤ c.multiplicity := h.1.1.1.1
+  have hlines : c.delegationOverheadLines < c.blockLines := h.1.1.1.2
   have h1 : 0 < c.multiplicity - 1 := Nat.sub_pos_of_lt (Nat.lt_of_lt_of_le (by decide) hmult)
   have h2 : 0 < c.blockLines - c.delegationOverheadLines := Nat.sub_pos_of_lt hlines
   exact Nat.mul_pos h1 h2

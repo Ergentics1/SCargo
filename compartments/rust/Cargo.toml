@@ -17,6 +17,7 @@ members = [
     "crates/scargo-patch",
     "crates/scargo-rehearsal",
     "crates/scargo-synth",
+    "crates/scargo-wave",
 ]
 
 [workspace.lints.rust]

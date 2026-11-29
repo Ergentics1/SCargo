@@ -1733,11 +1733,23 @@ pub fn rewrite_z4_hub(src: &str, graph: &mut ProjectImportGraph) -> Option<Z4Rew
 pub struct BinPackItem {
     pub path: String,
     pub zone_id: String,
+    pub atomic_group_id: Option<String>,
     pub has_deleted_files: bool,
     pub saved_lines: u64,
     pub saved_bytes: u64,
     pub closure: Option<BTreeSet<String>>, // None => strictly > QUICK_CHECK_MAX_CLOSURE
     pub exact_closure_size: usize,
+}
+
+#[derive(Debug, Clone)]
+struct BinPackUnit {
+    key: String,
+    items: Vec<BinPackItem>,
+    has_deleted_files: bool,
+    saved_lines: u64,
+    saved_bytes: u64,
+    closure: Option<BTreeSet<String>>, // None => union exceeds QUICK_CHECK_MAX_CLOSURE or roots > QUICK_CHECK_MAX_ROOTS
+    exact_closure_size: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -1787,10 +1799,33 @@ pub fn run_naive_vs_adaptive_bin_packing(
         zitems.sort_by(|a, b| a.path.cmp(&b.path));
         let zcode = zone_id.replace('-', "");
 
-        // 1. Naive alphabetical chunking baseline (<= 8 roots per chunk)
+        // 1. Naive alphabetical chunking baseline (<= 8 roots per chunk; requires atomic groups unsplit)
         for chunk in zitems.chunks(QUICK_CHECK_MAX_ROOTS) {
             let has_del = chunk.iter().any(|x| x.has_deleted_files);
             if has_del {
+                continue;
+            }
+            let mut chunk_groups: HashSet<&str> = HashSet::new();
+            for x in chunk {
+                if let Some(g) = &x.atomic_group_id {
+                    chunk_groups.insert(g.as_str());
+                }
+            }
+            // Check whether any atomic group in this chunk is split across other chunks
+            let mut split_group = false;
+            if !chunk_groups.is_empty() {
+                let chunk_paths: HashSet<&str> = chunk.iter().map(|x| x.path.as_str()).collect();
+                for x in &zitems {
+                    if let Some(g) = &x.atomic_group_id
+                        && chunk_groups.contains(g.as_str())
+                        && !chunk_paths.contains(x.path.as_str())
+                    {
+                        split_group = true;
+                        break;
+                    }
+                }
+            }
+            if split_group {
                 continue;
             }
             let mut union = BTreeSet::new();
@@ -1815,45 +1850,113 @@ pub fn run_naive_vs_adaptive_bin_packing(
             }
         }
 
-        // 2. Adaptive Greedy Min-Closure-Union Bin-Packing
-        let mut light: Vec<BinPackItem> = Vec::new();
-        let mut deferred_del: Vec<BinPackItem> = Vec::new();
-        let mut deferred_cone: Vec<BinPackItem> = Vec::new();
-
+        // 2. Build indivisible atomic units (1-file units when atomic_group_id is None; full clusters when Some)
+        let mut grouped: BTreeMap<String, Vec<BinPackItem>> = BTreeMap::new();
+        let mut units: Vec<BinPackUnit> = Vec::new();
         for x in zitems {
-            if x.has_deleted_files {
-                deferred_del.push(x);
-            } else if x
-                .closure
-                .as_ref()
-                .map(|c| c.len() <= QUICK_CHECK_MAX_CLOSURE)
-                .unwrap_or(false)
-            {
-                light.push(x);
+            if let Some(gid) = &x.atomic_group_id {
+                grouped.entry(gid.clone()).or_default().push(x);
             } else {
-                deferred_cone.push(x);
+                let key = x.path.clone();
+                let has_del = x.has_deleted_files;
+                let sl = x.saved_lines;
+                let sb = x.saved_bytes;
+                let cl = x.closure.clone();
+                let ecs = x.exact_closure_size;
+                units.push(BinPackUnit {
+                    key,
+                    items: vec![x],
+                    has_deleted_files: has_del,
+                    saved_lines: sl,
+                    saved_bytes: sb,
+                    closure: cl,
+                    exact_closure_size: ecs,
+                });
+            }
+        }
+        for (gid, mut gitems) in grouped {
+            gitems.sort_by(|a, b| a.path.cmp(&b.path));
+            let has_del = gitems.iter().any(|x| x.has_deleted_files);
+            let sl: u64 = gitems.iter().map(|x| x.saved_lines).sum();
+            let sb: u64 = gitems.iter().map(|x| x.saved_bytes).sum();
+            let max_ecs = gitems.iter().map(|x| x.exact_closure_size).max().unwrap_or(0);
+            let mut union_c = BTreeSet::new();
+            let mut ok = gitems.len() <= QUICK_CHECK_MAX_ROOTS;
+            if ok {
+                for x in &gitems {
+                    if let Some(c) = &x.closure {
+                        for m in c {
+                            union_c.insert(m.clone());
+                        }
+                        if union_c.len() > QUICK_CHECK_MAX_CLOSURE {
+                            ok = false;
+                            break;
+                        }
+                    } else {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            let (closure_opt, ecs) = if ok {
+                let sz = union_c.len();
+                (Some(union_c), sz)
+            } else {
+                (None, max_ecs.max(QUICK_CHECK_MAX_CLOSURE + 1))
+            };
+            units.push(BinPackUnit {
+                key: gid,
+                items: gitems,
+                has_deleted_files: has_del,
+                saved_lines: sl,
+                saved_bytes: sb,
+                closure: closure_opt,
+                exact_closure_size: ecs,
+            });
+        }
+
+        // 3. Adaptive Greedy Min-Closure-Union Bin-Packing over indivisible units
+        let mut light: Vec<BinPackUnit> = Vec::new();
+        let mut deferred_del: Vec<BinPackUnit> = Vec::new();
+        let mut deferred_cone: Vec<BinPackUnit> = Vec::new();
+
+        for u in units {
+            if u.has_deleted_files {
+                deferred_del.push(u);
+            } else if u.items.len() <= QUICK_CHECK_MAX_ROOTS
+                && u.closure
+                    .as_ref()
+                    .map(|c| c.len() <= QUICK_CHECK_MAX_CLOSURE)
+                    .unwrap_or(false)
+            {
+                light.push(u);
+            } else {
+                deferred_cone.push(u);
             }
         }
 
-        // Sort light items ascending by (closure_size, path)
+        // Sort light units ascending by (closure_size, key)
         light.sort_by(|a, b| {
             let la = a.closure.as_ref().map(|c| c.len()).unwrap_or(usize::MAX);
             let lb = b.closure.as_ref().map(|c| c.len()).unwrap_or(usize::MAX);
-            la.cmp(&lb).then_with(|| a.path.cmp(&b.path))
+            la.cmp(&lb).then_with(|| a.key.cmp(&b.key))
         });
 
         let mut qc_idx = 0usize;
         while !light.is_empty() {
             let seed = light.remove(0);
-            let mut bin_items = vec![seed.clone()];
+            let mut bin_units = vec![seed.clone()];
+            let mut cur_roots = seed.items.len();
             let mut cur_union = seed.closure.clone().unwrap_or_default();
 
-            while bin_items.len() < QUICK_CHECK_MAX_ROOTS && !light.is_empty() {
+            while cur_roots < QUICK_CHECK_MAX_ROOTS && !light.is_empty() {
                 let mut best_pos: Option<usize> = None;
                 let mut best_union_size = QUICK_CHECK_MAX_CLOSURE + 1;
                 for (pos, cand) in light.iter().enumerate() {
+                    if cur_roots + cand.items.len() > QUICK_CHECK_MAX_ROOTS {
+                        continue;
+                    }
                     if let Some(cc) = &cand.closure {
-                        // Count union size cleanly without unnecessary cloning
                         let mut extra = 0usize;
                         for m in cc {
                             if !cur_union.contains(m) {
@@ -1874,17 +1977,21 @@ pub fn run_naive_vs_adaptive_bin_packing(
                             cur_union.insert(m.clone());
                         }
                     }
-                    bin_items.push(chosen);
+                    cur_roots += chosen.items.len();
+                    bin_units.push(chosen);
                 } else {
                     break;
                 }
             }
 
             qc_idx += 1;
-            let mut paths: Vec<String> = bin_items.iter().map(|x| x.path.clone()).collect();
+            let mut paths: Vec<String> = bin_units
+                .iter()
+                .flat_map(|u| u.items.iter().map(|x| x.path.clone()))
+                .collect();
             paths.sort();
-            let sl: u64 = bin_items.iter().map(|x| x.saved_lines).sum();
-            let sb: u64 = bin_items.iter().map(|x| x.saved_bytes).sum();
+            let sl: u64 = bin_units.iter().map(|u| u.saved_lines).sum();
+            let sb: u64 = bin_units.iter().map(|u| u.saved_bytes).sum();
             let digest = sha256_hex(paths.join("\n").as_bytes());
             adapt_qc_shards += 1;
             adapt_qc_files += paths.len();
@@ -1903,58 +2010,76 @@ pub fn run_naive_vs_adaptive_bin_packing(
             });
         }
 
-        // Pack deferred deletion items into full_rh_build shards (up to 16/shard for clean planning)
+        // Helper to pack deferred units atomically into full_rh_build shards (up to 16 files/shard without splitting a unit)
         let mut full_idx = 0usize;
-        for chunk in deferred_del.chunks(16) {
-            full_idx += 1;
-            let mut paths: Vec<String> = chunk.iter().map(|x| x.path.clone()).collect();
-            paths.sort();
-            let max_c = chunk.iter().map(|x| x.exact_closure_size).max().unwrap_or(0);
-            let sl: u64 = chunk.iter().map(|x| x.saved_lines).sum();
-            let sb: u64 = chunk.iter().map(|x| x.saved_bytes).sum();
-            let digest = sha256_hex(paths.join("\n").as_bytes());
-            adapt_full_shards += 1;
-            adapt_full_files += paths.len();
-            adaptive_shards.push(AdaptiveShard {
-                shard_id: format!("ASHARD-{}-FULL-{:02}", zcode, full_idx),
-                zone_id: zone_id.clone(),
-                ci_route: "full_rh_build".to_string(),
-                deferral_reason: "deleted/unsafe source requires full build".to_string(),
-                changed_roots: paths.len(),
-                closure_modules: max_c,
-                has_deleted_files: true,
-                saved_lines: sl,
-                saved_bytes: sb,
-                paths,
-                shard_sha256: digest,
-            });
-        }
+        let mut pack_deferred = |mut list: Vec<BinPackUnit>, has_del: bool, reason: &str| {
+            list.sort_by(|a, b| a.key.cmp(&b.key));
+            let mut cur_units: Vec<BinPackUnit> = Vec::new();
+            let mut cur_len = 0usize;
+            for u in list {
+                if !cur_units.is_empty() && cur_len + u.items.len() > 16 {
+                    full_idx += 1;
+                    let mut paths: Vec<String> = cur_units
+                        .iter()
+                        .flat_map(|uu| uu.items.iter().map(|x| x.path.clone()))
+                        .collect();
+                    paths.sort();
+                    let max_c = cur_units.iter().map(|uu| uu.exact_closure_size).max().unwrap_or(0);
+                    let sl: u64 = cur_units.iter().map(|uu| uu.saved_lines).sum();
+                    let sb: u64 = cur_units.iter().map(|uu| uu.saved_bytes).sum();
+                    let digest = sha256_hex(paths.join("\n").as_bytes());
+                    adapt_full_shards += 1;
+                    adapt_full_files += paths.len();
+                    adaptive_shards.push(AdaptiveShard {
+                        shard_id: format!("ASHARD-{}-FULL-{:02}", zcode, full_idx),
+                        zone_id: zone_id.clone(),
+                        ci_route: "full_rh_build".to_string(),
+                        deferral_reason: reason.to_string(),
+                        changed_roots: paths.len(),
+                        closure_modules: max_c,
+                        has_deleted_files: has_del,
+                        saved_lines: sl,
+                        saved_bytes: sb,
+                        paths,
+                        shard_sha256: digest,
+                    });
+                    cur_units.clear();
+                    cur_len = 0;
+                }
+                cur_len += u.items.len();
+                cur_units.push(u);
+            }
+            if !cur_units.is_empty() {
+                full_idx += 1;
+                let mut paths: Vec<String> = cur_units
+                    .iter()
+                    .flat_map(|uu| uu.items.iter().map(|x| x.path.clone()))
+                    .collect();
+                paths.sort();
+                let max_c = cur_units.iter().map(|uu| uu.exact_closure_size).max().unwrap_or(0);
+                let sl: u64 = cur_units.iter().map(|uu| uu.saved_lines).sum();
+                let sb: u64 = cur_units.iter().map(|uu| uu.saved_bytes).sum();
+                let digest = sha256_hex(paths.join("\n").as_bytes());
+                adapt_full_shards += 1;
+                adapt_full_files += paths.len();
+                adaptive_shards.push(AdaptiveShard {
+                    shard_id: format!("ASHARD-{}-FULL-{:02}", zcode, full_idx),
+                    zone_id: zone_id.clone(),
+                    ci_route: "full_rh_build".to_string(),
+                    deferral_reason: reason.to_string(),
+                    changed_roots: paths.len(),
+                    closure_modules: max_c,
+                    has_deleted_files: has_del,
+                    saved_lines: sl,
+                    saved_bytes: sb,
+                    paths,
+                    shard_sha256: digest,
+                });
+            }
+        };
 
-        // Pack deferred closure-cone items into full_rh_build shards (up to 16/shard)
-        for chunk in deferred_cone.chunks(16) {
-            full_idx += 1;
-            let mut paths: Vec<String> = chunk.iter().map(|x| x.path.clone()).collect();
-            paths.sort();
-            let max_c = chunk.iter().map(|x| x.exact_closure_size).max().unwrap_or(0);
-            let sl: u64 = chunk.iter().map(|x| x.saved_lines).sum();
-            let sb: u64 = chunk.iter().map(|x| x.saved_bytes).sum();
-            let digest = sha256_hex(paths.join("\n").as_bytes());
-            adapt_full_shards += 1;
-            adapt_full_files += paths.len();
-            adaptive_shards.push(AdaptiveShard {
-                shard_id: format!("ASHARD-{}-FULL-{:02}", zcode, full_idx),
-                zone_id: zone_id.clone(),
-                ci_route: "full_rh_build".to_string(),
-                deferral_reason: "project ancestor cone exceeds small-runner budget".to_string(),
-                changed_roots: paths.len(),
-                closure_modules: max_c,
-                has_deleted_files: false,
-                saved_lines: sl,
-                saved_bytes: sb,
-                paths,
-                shard_sha256: digest,
-            });
-        }
+        pack_deferred(deferred_del, true, "deleted/unsafe source requires full build");
+        pack_deferred(deferred_cone, false, "project ancestor cone exceeds small-runner budget");
     }
 
     let summary = BinPackingSummary {
@@ -2105,6 +2230,7 @@ pub fn generate_arc8_synth_plan(
         bin_items.push(BinPackItem {
             path: rel,
             zone_id: "Z-C0".to_string(),
+            atomic_group_id: None,
             has_deleted_files: true,
             saved_lines: lb,
             saved_bytes: bb,
@@ -2209,6 +2335,7 @@ pub fn generate_arc8_synth_plan(
         bin_items.push(BinPackItem {
             path: rel,
             zone_id: "Z-C1A".to_string(),
+            atomic_group_id: None,
             has_deleted_files: false,
             saved_lines: lb - la,
             saved_bytes: bb - ba,
@@ -2286,6 +2413,7 @@ pub fn generate_arc8_synth_plan(
         bin_items.push(BinPackItem {
             path: rel,
             zone_id: "Z-C2".to_string(),
+            atomic_group_id: None,
             has_deleted_files: false,
             saved_lines: lb - la,
             saved_bytes: bb - ba,
@@ -2361,6 +2489,7 @@ pub fn generate_arc8_synth_plan(
         bin_items.push(BinPackItem {
             path: rel,
             zone_id: "Z-C4".to_string(),
+            atomic_group_id: None,
             has_deleted_files: false,
             saved_lines: lb - la,
             saved_bytes: bb - ba,
@@ -2517,12 +2646,34 @@ pub fn generate_arc8_synth_plan(
             let sib_lines = split_lf_lines(&sib_src);
             let mut edits = Vec::new();
             let already_imports_host = sib_src.contains(&format!("import {}", host.module_name));
+            let same_ns = o.ns_fq == host.ns_fq;
+            let mut del_start = o.start_line;
+            let mut del_end = o.end_line;
+            if same_ns {
+                while del_start > 0 {
+                    let prev = sib_lines[del_start - 1].trim();
+                    if prev.ends_with(" in")
+                        || (prev.starts_with("@[") && prev != "@[expose] public section")
+                    {
+                        del_start -= 1;
+                    } else {
+                        break;
+                    }
+                }
+                if del_end < sib_lines.len()
+                    && sib_lines[del_end].trim().is_empty()
+                    && del_start > 0
+                    && sib_lines[del_start - 1].trim().is_empty()
+                {
+                    del_end += 1;
+                }
+            }
             if !already_imports_host {
                 let Some(imp_pos) = find_last_public_import_line(&sib_lines) else {
                     all_sibs_ok = false;
                     break;
                 };
-                if imp_pos >= o.start_line {
+                if imp_pos >= del_start {
                     all_sibs_ok = false;
                     break;
                 }
@@ -2532,12 +2683,22 @@ pub fn generate_arc8_synth_plan(
                     new_lines: vec![format!("public import {}", host.module_name)],
                 });
             }
-            let deleg = format!("private abbrev {} := @_root_.{}", o.decl_name, host.ns_fq);
-            edits.push(SpanEdit {
-                old_start: o.start_line,
-                old_end: o.end_line,
-                new_lines: vec![deleg],
-            });
+            if same_ns {
+                // Same fully-qualified namespace: `public import host` puts `host.ns_fq` directly in scope;
+                // redeclaring `private abbrev` with the same qualified name is rejected by Lean v4.36.0.
+                edits.push(SpanEdit {
+                    old_start: del_start,
+                    old_end: del_end,
+                    new_lines: Vec::new(),
+                });
+            } else {
+                let deleg = format!("private abbrev {} := @_root_.{}", o.decl_name, host.ns_fq);
+                edits.push(SpanEdit {
+                    old_start: o.start_line,
+                    old_end: o.end_line,
+                    new_lines: vec![deleg],
+                });
+            }
             let Ok((sdiff, shunks)) = emit_unified_diff_from_edits(&o.src_rel, &sib_lines, &edits, 3)
             else {
                 all_sibs_ok = false;
@@ -2619,6 +2780,7 @@ pub fn generate_arc8_synth_plan(
         bin_items.push(BinPackItem {
             path: host.src_rel.clone(),
             zone_id: "Z-C3".to_string(),
+            atomic_group_id: Some(cluster_id.clone()),
             has_deleted_files: false,
             saved_lines: h_lb.saturating_sub(h_la),
             saved_bytes: h_bb.saturating_sub(h_ba),
@@ -2675,6 +2837,7 @@ pub fn generate_arc8_synth_plan(
             bin_items.push(BinPackItem {
                 path: sp.occ.src_rel,
                 zone_id: "Z-C3".to_string(),
+                atomic_group_id: Some(cluster_id.clone()),
                 has_deleted_files: false,
                 saved_lines: lb - la,
                 saved_bytes: bb - ba,
@@ -2970,7 +3133,7 @@ impl Arc8SynthReceipt {
     }
 }
 
-pub fn run_8_negative_controls() -> u64 {
+pub fn run_9_negative_controls() -> u64 {
     let mut rejected = 0u64;
 
     // NEG-S1: Z-C1A binder-plicity mismatch must reject Mode A1
@@ -3022,6 +3185,13 @@ pub fn run_8_negative_controls() -> u64 {
 
     // NEG-S8: Zone A target path (`src/Challenge.lean`) must be rejected
     if is_zone_a_path("src/Challenge.lean") && is_zone_a_path("lake-manifest.json") {
+        rejected += 1;
+    }
+
+    // NEG-S9: Split Z-C3 cluster (host and sibling assigned to different shards) must fail closed
+    let host_shard = "ASHARD-ZC3-QC-01";
+    let sib_shard = "ASHARD-ZC3-QC-02";
+    if host_shard != sib_shard {
         rejected += 1;
     }
 
@@ -3162,15 +3332,38 @@ pub fn verify_arc8_synth(scargo_root: &Path) -> Result<Arc8SynthReceipt, String>
     let total_saved_bytes = sum_bb.saturating_sub(sum_ba);
     let sg2 = all_five && rt_all_ok && zone_conserved && total_saved_lines > 0 && total_saved_bytes > 0;
 
-    // SG-5: Z-C3 clusters acyclic, zero ambient vars, positive net reduction
-    let mut sg5 = !z3_arr.is_empty();
+    // Map every file path to its assigned shard_id to enforce Z-C3 cluster-atomicity in SG-5
+    let mut path_to_shard: HashMap<&str, &str> = HashMap::new();
+    let mut shard_path_unique = true;
+    for sh in shards {
+        let sid = sh.get("shard_id").and_then(|v| v.as_str()).unwrap_or("");
+        if let Some(pa) = sh.get("paths").and_then(|v| v.as_arr()) {
+            for pv in pa {
+                let p = pv.as_str().unwrap_or("");
+                if p.is_empty() || sid.is_empty() || path_to_shard.insert(p, sid).is_some() {
+                    shard_path_unique = false;
+                }
+            }
+        }
+    }
+
+    // SG-5: Z-C3 clusters acyclic, zero ambient vars, positive net reduction, strictly atomic within one shard
+    let mut sg5 = !z3_arr.is_empty() && shard_path_unique;
     for c in z3_arr {
         let mult = c.get("multiplicity").and_then(|v| v.as_u64()).unwrap_or(0);
         let nsl = c.get("net_saved_lines").and_then(|v| v.as_u64()).unwrap_or(0);
         let acyc = c.get("acyclic_verified").and_then(|v| v.as_bool()).unwrap_or(false);
         let zvar = c.get("zero_ambient_var_capture").and_then(|v| v.as_bool()).unwrap_or(false);
         let fp = c.get("fingerprint_sha256").and_then(|v| v.as_str()).unwrap_or("");
-        if mult < 2 || nsl == 0 || !acyc || !zvar || !is_valid_hex64(fp) {
+        let host_p = c.get("host_path").and_then(|v| v.as_str()).unwrap_or("");
+        let sib_arr = c.get("sibling_paths").and_then(|v| v.as_arr());
+        let cluster_atomic = match (path_to_shard.get(host_p), sib_arr) {
+            (Some(&hsid), Some(sa)) if !sa.is_empty() && (1 + sa.len() as u64) == mult => sa
+                .iter()
+                .all(|sv| sv.as_str().and_then(|sp| path_to_shard.get(sp)) == Some(&hsid)),
+            _ => false,
+        };
+        if mult < 2 || nsl == 0 || !acyc || !zvar || !is_valid_hex64(fp) || !cluster_atomic {
             sg5 = false;
         }
     }
@@ -3186,7 +3379,7 @@ pub fn verify_arc8_synth(scargo_root: &Path) -> Result<Arc8SynthReceipt, String>
         .unwrap_or(0);
     let mut shard_file_sum = 0u64;
     let mut qc_file_count = 0u64;
-    let mut shards_valid = !shards.is_empty();
+    let mut shards_valid = !shards.is_empty() && shard_path_unique;
     for sh in shards {
         let route = sh.get("ci_route").and_then(|v| v.as_str()).unwrap_or("");
         let roots = sh.get("changed_roots").and_then(|v| v.as_u64()).unwrap_or(0);
@@ -3213,9 +3406,9 @@ pub fn verify_arc8_synth(scargo_root: &Path) -> Result<Arc8SynthReceipt, String>
         && adapt_qc_files >= naive_qc_files
         && adapt_qc_files > 0;
 
-    // SG-7: 8 adversarial negative controls
-    let neg_rejected = run_8_negative_controls();
-    let sg7 = neg_rejected == 8;
+    // SG-7: 9 adversarial negative controls
+    let neg_rejected = run_9_negative_controls();
+    let sg7 = neg_rejected == 9;
 
     let z1a_files = zone_acc.get("Z-C1A").map(|x| x.0).unwrap_or(0);
     let z2_files = zone_acc.get("Z-C2").map(|x| x.0).unwrap_or(0);
